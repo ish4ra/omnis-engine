@@ -7,7 +7,7 @@
   },
   "status": {
     "logo": "pending-owner-choice",
-    "captionFont": "pending-owner-choice"
+    "captionFont": "chosen: gemunu-800 by default, any candidate per video"
   },
   "recommendedConcept": "b",
   "concepts": {
@@ -88,9 +88,10 @@
     }
   },
   "sinhalaTypography": {
-    "recommendedCaption": "yaldevi-700",
-    "recommendedThumbnailTitle": "gemunu-800",
-    "candidates": [
+    "defaultCaption": "gemunu-800",
+    "defaultThumbnailTitle": "gemunu-800",
+    "perVideoOverride": "A video may set captionFont to any id in fonts. If it sets none, defaultCaption applies.",
+    "fonts": [
       {
         "id": "gemunu-700",
         "family": "Gemunu Libre",

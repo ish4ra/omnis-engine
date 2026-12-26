@@ -1,6 +1,6 @@
 # OMNIS brand guidelines
 
-**Two choices are still open for the owner:** the logo concept and the caption font. The recommendations are Concept B and Yaldevi 700. Machine-readable values live in [`brand-config.json`](brand-config.json).
+**Caption font:** Gemunu Libre 800 by default, and any of the four bundled fonts can be chosen per video. **Logo:** still open for the owner; Concept B is recommended. Machine-readable values live in [`brand-config.json`](brand-config.json).
 
 ## Logo concepts
 
@@ -53,11 +53,17 @@ The logo and tagline stay inside the central **1546x423** area: x 507-2053, y 50
 
 ## Sinhala typography
 
-| Use | Font | Why |
+All four fonts are in use. Pick one per video by its id. If a video names none, it gets the default.
+
+| Font | Id | Character |
 |---|---|---|
-| Captions (recommended) | Yaldevi 700 | Conjuncts stay open at phone size, and it is the narrowest of the four |
-| Thumbnail titles (recommended) | Gemunu Libre 800 | Strongest character at large sizes, but dense conjuncts fill in when small |
-| Caption alternative | Noto Sans Sinhala 800 | Very clear, but the widest, so fewer words fit per line |
+| **Gemunu Libre 800 (default)** | `gemunu-800` | Boldest and most distinctive. Also the default for thumbnail titles |
+| Gemunu Libre 700 | `gemunu-700` | Same shapes, slightly lighter and more open |
+| Yaldevi 700 | `yaldevi-700` | Conjuncts stay the most open at phone size, and it is the narrowest |
+| Noto Sans Sinhala 800 | `noto-800` | Very clear and neutral, but the widest, so fewer words fit per line |
+
+- Use one caption font for the whole of a video. Never mix them.
+- Gemunu Libre 800 fills in on dense conjuncts such as ක්‍රි and ශ්‍රී when small. Show a few words at a time so it can run larger than the 70px used in the comparison image.
 
 ### Caption style
 

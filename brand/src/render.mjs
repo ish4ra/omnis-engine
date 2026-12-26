@@ -26,7 +26,7 @@ const face = (family, weight, file) =>
   `@font-face{font-family:'${family}';font-weight:${weight};src:url(${dataUri('font/ttf', read(`fonts/${file}`))}) format('truetype')}`;
 
 const UI_FONTS = face('Jost', 400, 'Jost-400.ttf') + face('Jost', 500, 'Jost-500.ttf');
-const SINHALA_FONTS = si.candidates.map((c) => face(c.family, c.weight, c.file)).join('');
+const SINHALA_FONTS = si.fonts.map((c) => face(c.family, c.weight, c.file)).join('');
 const TAGLINE_FONT = face('Noto Sans Sinhala', 500, 'NotoSansSinhala-500.ttf');
 
 const page$ = (w, h, css, body) => `<!doctype html><html lang="si"><meta charset="utf-8"><style>
@@ -121,7 +121,8 @@ async function checkNoOverlap(page, label) {
   check(hits.length === 0, `${label}: no overlapping or overflowing boxes ${hits.join('; ')}`);
 }
 
-// ---------- 0. SVG hygiene ----------
+// ---------- 0. config and SVG hygiene ----------
+for (const k of ['defaultCaption', 'defaultThumbnailTitle']) check(si.fonts.some((f) => f.id === si[k]), `${k} (${si[k]}) is a bundled font`);
 for (const f of [...readdirSync(path.join(BRAND, 'concepts')).filter((x) => x.endsWith('.svg')).map((x) => `concepts/${x}`), 'exports/omnis-watermark.svg']) {
   const s = read(f).toString().replace('http://www.w3.org/2000/svg', '');
   check(!/<(text|image|style|script|foreignObject)|https?:|NaN|undefined/.test(s), `${f} is pure vector paths`);
@@ -183,7 +184,7 @@ let banner;
   const H = 1920;
   const tk = safeZones.vertical_1080x1920.tiktok.clearArea;
   // A fair test needs equal optical size: the drawn height of ම must match.
-  const heights = si.candidates.map((f) => {
+  const heights = si.fonts.map((f) => {
     const buf = read(`fonts/${f.file}`);
     const bb = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)).charToGlyph('ම').getPath(0, 0, 1000).getBoundingBox();
     return ((bb.y2 - bb.y1) / 1000) * f.sizePx;
@@ -200,12 +201,12 @@ let banner;
     c.softShadow,
   ].join(',');
   const top = 136;
-  const rowH = (tk.h - top) / si.candidates.length;
-  const rows = si.candidates.map((f, i) => `
+  const rowH = (tk.h - top) / si.fonts.length;
+  const rows = si.fonts.map((f, i) => `
     <div class="cap c${i}" data-box="caption ${f.id}" style="top:${top + rowH * i}px;height:${rowH}px;"><p style="font:${f.weight} ${f.sizePx}px/${f.lineHeight} '${f.family}'">${words}</p></div>
     <div class="lab" data-box="label ${f.id}" style="top:${top + rowH * i}px;height:${rowH}px"><i>${i + 1}</i><span>${f.family}</span><em>${f.weight}</em></div>`).join('');
   const stressTop = tk.h + 74;
-  const stress = si.candidates.map((f, i) => `
+  const stress = si.fonts.map((f, i) => `
     <div class="st s${i}" data-box="stress ${f.id}" style="top:${stressTop + i * 106}px;font:${f.weight} ${Math.round(f.sizePx * 0.8)}px/106px '${f.family}'">${si.stressWords.join('<u></u>')}</div>
     <div class="sn" data-box="stress label ${f.id}" style="top:${stressTop + i * 106}px">${i + 1}</div>`).join('');
 
@@ -221,13 +222,13 @@ let banner;
     .st{position:absolute;left:112px;white-space:nowrap}.st u{display:inline-block;width:.75em}
     .sn{position:absolute;left:60px;line-height:106px}`,
     `<div class="bg">${scene()}</div><div class="head" data-box="head">OMNIS caption type test</div>${rows}
-     ${si.candidates.map((_, i) => `<div class="rule" style="top:${top + rowH * i}px"></div>`).join('')}
+     ${si.fonts.map((_, i) => `<div class="rule" style="top:${top + rowH * i}px"></div>`).join('')}
      <div class="rule" style="top:${tk.h + 34}px"></div>${stress}`));
   await save(page, 'sinhala-caption-preview.png', W, H);
 
   const boxes = [];
-  for (let i = 0; i < si.candidates.length; i++) {
-    const f = si.candidates[i];
+  for (let i = 0; i < si.fonts.length; i++) {
+    const f = si.fonts[i];
     await checkFonts(page, `.c${i} p`, f.family);
     await checkFonts(page, `.s${i}`, f.family);
     const b = await inkBox(page, `.c${i}`);

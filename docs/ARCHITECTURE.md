@@ -50,7 +50,8 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 2. Give each word a share of the speech time in proportion to its length.
 3. Measure length in **grapheme clusters**, not code points. `ක්‍රි` is one cluster made of five code points.
 4. Keep zero-width joiners (U+200D) intact at every step. Removing one breaks රකාරාංශය and යංසය.
-5. Highlight whole words only. Never split a word into separately styled letters.
+5. Each video may set `captionFont` to any font id in `brand/brand-config.json`. If it sets none, the default is `gemunu-800`.
+6. Highlight whole words only. Never split a word into separately styled letters.
 
 **Known risk: drift.** Proportional timing assumes a steady pace, and people pause. One proportion across a whole recording will slip out of sync. Alignment should therefore run per sentence, with each sentence anchored to silences detected in the audio.
 

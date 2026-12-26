@@ -101,8 +101,9 @@ Every video ships two 1080x1920 thumbnails, because the platforms cover differen
 ## 5. Sound
 
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
-- Music sits under the narration and dips whenever the voice speaks.
-- The finished mix is brought to -14 LUFS with peaks below -1.5 dB.
+- Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
+- A track shorter than the video repeats, with a warning to check the join by ear.
+- The mix is brought to -14 LUFS with one fixed gain and a peak limiter, so pauses stay quiet. A final whose peaks pass -1 dB is refused.
 
 ## 6. Isolation
 

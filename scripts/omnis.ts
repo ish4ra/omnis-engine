@@ -12,7 +12,7 @@ import { align } from '../src/captions/align.ts';
 import { spokenLength } from '../src/captions/clusters.ts';
 import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
 import type { VideoProps } from '../src/Video.tsx';
-import { findSilences, LOUDNESS, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
+import { findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
 import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
 import { toneTrack } from './tone.ts';
 
@@ -172,6 +172,9 @@ async function main() {
     const mixed = path.join(p.out, 'mix.wav');
     prepareVoice(p.voice, voice, p.plan.voice.silenceDb);
     const timeline = timed(p, voice, p.plan.voice.silenceDb);
+    const [voiceLength, musicLength] = [voice, p.music].map((f) => (f ? probe(f).duration : Infinity)) as [number, number];
+    if (musicLength < voiceLength)
+      console.warn(`WARNING  The music lasts ${musicLength.toFixed(1)}s and the video ${voiceLength.toFixed(1)}s, so it will repeat. Check the join by ear.`);
     mix(voice, p.music ? { file: p.music, gainDb: p.plan.music!.gainDb } : null, mixed);
     const { art, audio } = stage(p, mixed);
     const props: VideoProps = { plan: p.plan, timeline, art, audio, draft: false, captions: true };
@@ -189,16 +192,16 @@ function checkMaster(file: string, seconds: number) {
   const { duration, streams } = probe(file);
   const v = streams.find((s) => s.codec_type === 'video')!;
   const a = streams.find((s) => s.codec_type === 'audio');
-  const lufs = measureLoudness(file);
+  const loudness = measureLoudness(file);
   const faults = [
     v.width === 1080 && v.height === 1920 ? '' : `size is ${v.width}x${v.height}`,
     v.codec_name === 'h264' && v.r_frame_rate === `${FPS}/1` ? '' : `video is ${v.codec_name} at ${v.r_frame_rate}`,
     a?.codec_name === 'aac' ? '' : 'audio is not AAC',
     Math.abs(duration - seconds) < 0.15 ? '' : `length is ${duration}s, expected ${seconds}s`,
-    Math.abs(lufs - LOUDNESS.lufs) <= 1 ? '' : `loudness is ${lufs} LUFS`,
+    ...loudnessFaults(loudness),
   ].filter(Boolean);
   if (faults.length) throw new Error(`The finished file is wrong: ${faults.join('; ')}`);
-  console.log(`ok  master is 1080x1920, ${FPS}fps, ${duration.toFixed(1)}s, ${lufs} LUFS`);
+  console.log(`ok  master is 1080x1920, ${FPS}fps, ${duration.toFixed(1)}s, ${loudness.lufs} LUFS, peak ${loudness.truePeak} dB`);
 }
 
 main().catch((e: unknown) => {

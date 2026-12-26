@@ -1,0 +1,38 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-*.log*
+.pnpm-debug.log*
+*.tsbuildinfo
+.eslintcache
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Remotion / renders
+out/
+build/
+dist/
+.remotion/
+public/generated/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Scratch and logs
+tmp/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

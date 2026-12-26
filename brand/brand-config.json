@@ -1,0 +1,146 @@
+{
+  "brand": {
+    "name": "OMNIS",
+    "meaning": "Everything",
+    "tagline": "සියල්ල",
+    "language": "si-LK"
+  },
+  "status": {
+    "logo": "pending-owner-choice",
+    "captionFont": "pending-owner-choice"
+  },
+  "recommendedConcept": "b",
+  "concepts": {
+    "a": {
+      "name": "The Aperture O",
+      "palette": {
+        "dark": "#0A0B0E",
+        "light": "#F2EFE9",
+        "accent": "#D4A853"
+      },
+      "paletteNames": {
+        "dark": "Deep Obsidian",
+        "light": "Warm Platinum",
+        "accent": "Burnished Gold"
+      },
+      "wordmarkFont": "Jost-400.ttf"
+    },
+    "b": {
+      "name": "The Monolith Split",
+      "palette": {
+        "dark": "#0D0F14",
+        "light": "#F5F7FA",
+        "accent": "#F59E0B"
+      },
+      "paletteNames": {
+        "dark": "Void Charcoal",
+        "light": "Crisp Bone White",
+        "accent": "Electric Amber"
+      },
+      "wordmarkFont": "RedHatDisplay-800.ttf"
+    },
+    "c": {
+      "name": "Editorial Wordmark + Micro-Dot",
+      "palette": {
+        "dark": "#08090C",
+        "light": "#FFFFFF",
+        "accent": "#E06D44"
+      },
+      "paletteNames": {
+        "dark": "Pure Carbon",
+        "light": "Alabaster",
+        "accent": "Terracotta Copper"
+      },
+      "wordmarkFont": "BodoniModaSC-500.ttf"
+    }
+  },
+  "sheet": {
+    "dark": "#0A0B0E",
+    "light": "#F4F4F2"
+  },
+  "safeZones": {
+    "vertical_1080x1920": {
+      "tiktok": {
+        "rightPct": 22,
+        "bottomPct": 28,
+        "clearArea": {
+          "x": 0,
+          "y": 0,
+          "w": 842,
+          "h": 1382
+        },
+        "note": "Keep captions, faces and key detail out of the right 22% and bottom 28%."
+      },
+      "watermark": {
+        "corner": "top-left",
+        "x": 64,
+        "y": 176,
+        "height": 84,
+        "opacity": 0.6,
+        "note": "Sits below the platform's top tabs."
+      }
+    },
+    "youtubeBanner_2560x1440": {
+      "x": 507,
+      "y": 508.5,
+      "w": 1546,
+      "h": 423
+    }
+  },
+  "sinhalaTypography": {
+    "recommendedCaption": "yaldevi-700",
+    "recommendedThumbnailTitle": "gemunu-800",
+    "candidates": [
+      {
+        "id": "gemunu-700",
+        "family": "Gemunu Libre",
+        "weight": 700,
+        "file": "GemunuLibre-700.ttf",
+        "sizePx": 70,
+        "lineHeight": 1.29
+      },
+      {
+        "id": "gemunu-800",
+        "family": "Gemunu Libre",
+        "weight": 800,
+        "file": "GemunuLibre-800.ttf",
+        "sizePx": 70,
+        "lineHeight": 1.29
+      },
+      {
+        "id": "yaldevi-700",
+        "family": "Yaldevi",
+        "weight": 700,
+        "file": "Yaldevi-700.ttf",
+        "sizePx": 51,
+        "lineHeight": 1.76
+      },
+      {
+        "id": "noto-800",
+        "family": "Noto Sans Sinhala",
+        "weight": 800,
+        "file": "NotoSansSinhala-800.ttf",
+        "sizePx": 52,
+        "lineHeight": 1.73
+      }
+    ],
+    "caption": {
+      "letterSpacing": 0,
+      "fill": "#FFFFFF",
+      "activeFill": "#F59E0B",
+      "strokeColor": "#000000",
+      "sizing": "sizePx gives every font the same drawn letter height (about 44px on a 1080px frame) on a 90px line. Scale sizePx as needed and keep lineHeight.",
+      "strokePx": 6,
+      "strokeMethod": "24 hard text-shadows on a circle, not text-stroke: Chromium mitres text-stroke corners, which leaves spikes on Sinhala letters.",
+      "softShadow": "0 5px 18px rgba(0,0,0,0.7)"
+    },
+    "testSentence": "ක්‍රිස්තු වර්ෂ පස්වෙනි සියවසේ හෙළ ඉංජිනේරු තාක්ෂණය අදටත් ජීවමානයි",
+    "testActiveWord": "ඉංජිනේරු",
+    "stressWords": [
+      "විද්‍යාව",
+      "කෞතුක",
+      "ශ්‍රී",
+      "සෞන්දර්ය"
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "slug": "bisokotuwa",
+  "title": "බිසෝකොටුව",
+  "voice": { "provider": "external", "file": "voice.wav" },
+  "music": null,
+  "captionFont": "gemunu-800",
+  "thumbnail": { "title": "වතුර හීලෑ කළ ළිඳ", "scene": "03-inlet" },
+  "scenes": [
+    {
+      "id": "01-reservoir",
+      "engine": "parallax",
+      "sentences": [1],
+      "camera": { "from": { "x": -50, "y": 30, "zoom": 1.02 }, "to": { "x": 60, "y": -20, "zoom": 1.16 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "hills", "depth": 0.2 },
+        { "art": "water", "depth": 0.45 },
+        { "art": "bund", "depth": 0.7 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.6,
+      "dust": 0.3
+    },
+    {
+      "id": "02-pressure",
+      "engine": "parallax",
+      "sentences": [2, 3],
+      "camera": { "from": { "x": 0, "y": -110, "zoom": 1.04 }, "to": { "x": 30, "y": 120, "zoom": 1.14 } },
+      "layers": [
+        { "art": "deep", "depth": 0.1 },
+        { "art": "rays", "depth": 0.3 },
+        { "art": "bund", "depth": 0.6 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.2,
+      "dust": 0.8
+    },
+    { "id": "03-inlet", "engine": "three", "purpose": "mechanical-cutaway", "model": "sluice-cutaway", "shot": "inlet", "sentences": [4, 5] },
+    { "id": "04-outlet", "engine": "three", "purpose": "mechanical-cutaway", "model": "sluice-cutaway", "shot": "outlet", "sentences": [6] },
+    {
+      "id": "05-builders",
+      "engine": "parallax",
+      "sentences": [7],
+      "camera": { "from": { "x": 70, "y": 0, "zoom": 1.12 }, "to": { "x": -60, "y": -10, "zoom": 1.04 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "wall", "depth": 0.35 },
+        { "art": "people", "depth": 0.65 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.4,
+      "dust": 0.9
+    },
+    {
+      "id": "06-parker",
+      "engine": "parallax",
+      "sentences": [8, 9],
+      "camera": { "from": { "x": -40, "y": 20, "zoom": 1.03 }, "to": { "x": 40, "y": 0, "zoom": 1.2 } },
+      "layers": [
+        { "art": "jungle", "depth": 0.1 },
+        { "art": "trees", "depth": 0.35 },
+        { "art": "ruin", "depth": 0.6 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.7,
+      "dust": 0.5
+    },
+    {
+      "id": "07-fields",
+      "engine": "parallax",
+      "sentences": [10],
+      "camera": { "from": { "x": 40, "y": 70, "zoom": 1.14 }, "to": { "x": -30, "y": -40, "zoom": 1.03 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "hills", "depth": 0.2 },
+        { "art": "fields", "depth": 0.5 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.5,
+      "dust": 0.3
+    }
+  ]
+}

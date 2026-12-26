@@ -36,3 +36,6 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+
+# Voice and licensed music must never enter this public repository
+videos/*/media/

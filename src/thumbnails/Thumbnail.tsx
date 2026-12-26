@@ -1,0 +1,40 @@
+import { AbsoluteFill, Freeze, Img, staticFile } from 'remotion';
+import { captionOutline } from '../../brand/src/caption-outline.mjs';
+import { brand, captionStyle, fontById, safe } from '../brand.ts';
+import type { ArtFiles } from '../engines/parallax/ParallaxScene.tsx';
+import { useFonts } from '../fonts.ts';
+import type { Plan } from '../plan/schema.ts';
+import { SceneView } from '../SceneView.tsx';
+
+export type ThumbnailProps = { plan: Plan; art: ArtFiles; platform: 'shorts' | 'tiktok' };
+
+/** Title box per platform. TikTok also crops covers to 3:4 in the profile grid. */
+const TITLE = {
+  shorts: { left: 70, top: 250, width: 940, size: 190 },
+  tiktok: { left: 60, top: 300, width: safe.tiktok.clearArea.w - 80, size: 152 },
+};
+
+export function Thumbnail({ plan, art, platform }: ThumbnailProps) {
+  const font = fontById(brand.sinhalaTypography.defaultThumbnailTitle);
+  const ready = useFonts([font, fontById('noto-800')]);
+  const scene = plan.scenes.find((s) => s.id === plan.thumbnail.scene)!;
+  const t = TITLE[platform];
+  if (!ready) return null;
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#000' }}>
+      <Freeze frame={86}>
+        <AbsoluteFill style={{ transform: 'translateY(210px) scale(1.24)' }}>
+          <SceneView scene={scene} frames={100} art={art} labels={false} />
+        </AbsoluteFill>
+      </Freeze>
+      <AbsoluteFill style={{ background: 'linear-gradient(rgba(6,8,12,.92), rgba(6,8,12,.5) 30%, transparent 46%)' }} />
+      <Img src={staticFile('omnis-mark.svg')} style={{ position: 'absolute', left: t.left, top: t.top - 130, height: 100 }} />
+      <div
+        id="title"
+        style={{ position: 'absolute', left: t.left, top: t.top, width: t.width, color: captionStyle.fill, fontFamily: `'${font.family}'`, fontWeight: font.weight, fontSize: t.size, lineHeight: 1.16, textWrap: 'balance', textShadow: captionOutline(9, captionStyle.strokeColor, '0 8px 40px rgba(0,0,0,.7)') }}
+      >
+        {plan.thumbnail.title}
+      </div>
+    </AbsoluteFill>
+  );
+}

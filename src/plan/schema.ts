@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { spareMargin } from '../engines/parallax/camera.ts';
+
+export const CAPTION_FONTS = ['gemunu-700', 'gemunu-800', 'yaldevi-700', 'noto-800'] as const;
+const BANNED_MUSIC = /ticking[\s_-]*doomsday/i;
+
+const pose = z.strictObject({ x: z.number(), y: z.number(), zoom: z.number().min(1).max(1.6) });
+/** Sentence numbers from script.si.txt, counted from 1. */
+const sentences = z.array(z.int().positive()).min(1);
+const id = z.string().regex(/^[a-z0-9-]+$/);
+
+const parallaxScene = z.strictObject({
+  id,
+  engine: z.literal('parallax'),
+  sentences,
+  camera: z.strictObject({ from: pose, to: pose }),
+  /** Far to near. art names a file in videos/<slug>/art/<scene id>/. */
+  layers: z.array(z.strictObject({ art: id, depth: z.number().min(0).max(1) })).min(2),
+  mist: z.number().min(0).max(1).default(0.4),
+  dust: z.number().min(0).max(1).default(0.4),
+});
+
+const threeScene = z.strictObject({
+  id,
+  engine: z.literal('three'),
+  // 3D is reserved for these two purposes. Real places, nature and people are painted.
+  purpose: z.enum(['particle-glass-science', 'mechanical-cutaway'], {
+    error: '3D scenes must be "particle-glass-science" or "mechanical-cutaway". Paint anything else with the parallax engine.',
+  }),
+  model: z.enum(['sluice-cutaway']),
+  shot: z.enum(['inlet', 'outlet']),
+  sentences,
+});
+
+export const planSchema = z
+  .strictObject({
+    slug: id,
+    title: z.string().min(1),
+    voice: z.strictObject({
+      provider: z.literal('external', { error: 'The voice must be a human recording: provider "external" only. AI speech is not allowed.' }),
+      file: z.string().default('voice.wav'),
+      /** Anything quieter than this counts as a pause. */
+      silenceDb: z.number().min(-70).max(-15).default(-38),
+      anchors: z.record(z.string().regex(/^[1-9]\d*$/), z.number().nonnegative()).default({}),
+    }),
+    music: z
+      .strictObject({ file: z.string(), gainDb: z.number().max(0).default(-18) })
+      .refine((m) => !BANNED_MUSIC.test(m.file), { error: 'The "ticking-doomsday" track is banned.' })
+      .nullable(),
+    captionFont: z.enum(CAPTION_FONTS).default('gemunu-800'),
+    thumbnail: z.strictObject({ title: z.string().min(1), scene: id }),
+    scenes: z.array(z.discriminatedUnion('engine', [parallaxScene, threeScene])).min(1),
+  })
+  .superRefine((plan, ctx) => {
+    const order = plan.scenes.flatMap((s) => s.sentences);
+    if (order.some((n, i) => n !== i + 1))
+      ctx.addIssue({ code: 'custom', path: ['scenes'], message: `Scenes must cover sentences 1, 2, 3... in order, once each. Found: ${order.join(', ')}` });
+    if (new Set(plan.scenes.map((s) => s.id)).size !== plan.scenes.length)
+      ctx.addIssue({ code: 'custom', path: ['scenes'], message: 'Two scenes share an id.' });
+    if (!plan.scenes.some((s) => s.id === plan.thumbnail.scene))
+      ctx.addIssue({ code: 'custom', path: ['thumbnail', 'scene'], message: `No scene is called "${plan.thumbnail.scene}".` });
+    plan.scenes.forEach((s, i) => {
+      if (s.engine !== 'parallax') return;
+      s.layers.forEach((l) => {
+        const spare = spareMargin(s.camera, l.depth);
+        if (spare < 0)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['scenes', i, 'camera'],
+            message: `Scene "${s.id}": the camera would show the edge of layer "${l.art}" by ${Math.ceil(-spare)}px. Move it less or zoom in.`,
+          });
+      });
+    });
+  });
+
+export type Plan = z.infer<typeof planSchema>;
+export type Scene = Plan['scenes'][number];
+export type ParallaxSceneSpec = Extract<Scene, { engine: 'parallax' }>;
+export type ThreeSceneSpec = Extract<Scene, { engine: 'three' }>;
+
+export function parsePlan(json: unknown): Plan {
+  const result = planSchema.safeParse(json);
+  if (result.success) return result.data;
+  throw new Error(`The plan is not valid:\n${result.error.issues.map((i) => `  - ${i.path.join('.') || 'plan'}: ${i.message}`).join('\n')}`);
+}
+
+/** One sentence per line. Blank lines and lines starting with # are ignored. */
+export function parseScript(text: string): string[] {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim().replace(/[ \t]+/g, ' '))
+    .filter((l) => l && !l.startsWith('#'));
+  lines.forEach((l, i) => {
+    if (/\d/.test(l)) throw new Error(`Sentence ${i + 1} contains digits. Write numbers as spoken words so timing stays right.`);
+  });
+  return lines;
+}

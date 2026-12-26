@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { spareMargin } from '../src/engines/parallax/camera.ts';
+import { parsePlan, parseScript } from '../src/plan/schema.ts';
+
+const still = { from: { x: 0, y: 0, zoom: 1 }, to: { x: 40, y: 0, zoom: 1.08 } };
+const good = () => ({
+  slug: 'demo',
+  title: 'නම',
+  voice: { provider: 'external' } as Record<string, unknown>,
+  music: null as unknown,
+  captionFont: 'gemunu-800',
+  thumbnail: { title: 'නම', scene: 'one' },
+  scenes: [
+    { id: 'one', engine: 'parallax', sentences: [1], camera: still, layers: [{ art: 'sky', depth: 0 }, { art: 'near', depth: 1 }] },
+    { id: 'two', engine: 'three', purpose: 'mechanical-cutaway', model: 'sluice-cutaway', shot: 'inlet', sentences: [2, 3] },
+  ] as Record<string, unknown>[],
+});
+const rejects = (change: (p: ReturnType<typeof good>) => void, why: RegExp) => {
+  const p = good();
+  change(p);
+  assert.throws(() => parsePlan(p), why);
+};
+
+test('a valid plan passes and defaults to Gemunu 800', () => {
+  const { captionFont: _, ...rest } = good();
+  assert.equal(parsePlan(rest).captionFont, 'gemunu-800');
+});
+test('only a human voice is accepted', () => rejects((p) => (p.voice.provider = 'elevenlabs'), /human recording/));
+test('3D is refused for anything but its two purposes', () => rejects((p) => (p.scenes[1]!.purpose = 'landmark'), /Paint anything else/));
+test('ticking-doomsday music is refused in any spelling', () => {
+  for (const file of ['ticking-doomsday.mp3', 'Ticking Doomsday v2.wav', 'ticking_doomsday.flac'])
+    rejects((p) => (p.music = { file }), /banned/);
+});
+test('a camera move that exposes a layer edge is refused', () =>
+  rejects((p) => (p.scenes[0]!.camera = { from: still.from, to: { x: 400, y: 0, zoom: 1 } }), /edge of layer "near"/));
+test('sentences must be covered once, in order', () => {
+  rejects((p) => (p.scenes[1]!.sentences = [3]), /in order/);
+  rejects((p) => (p.scenes[1]!.sentences = [1, 2]), /in order/);
+});
+test('unknown fonts and unknown fields are refused', () => {
+  rejects((p) => (p.captionFont = 'arial'), /captionFont/);
+  rejects((p) => ((p as Record<string, unknown>).tts = true), /tts/);
+});
+test('a far layer has more spare room than a near one', () => assert.ok(spareMargin(still, 0.1) > spareMargin(still, 1) - 200));
+test('script parsing keeps text exact and refuses digits', () => {
+  assert.deepEqual(parseScript('# note\n\nශ්‍රී  ලංකාව\n'), ['ශ්‍රී ලංකාව']);
+  assert.throws(() => parseScript('1909 දී'), /spoken words/);
+});

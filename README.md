@@ -2,24 +2,36 @@
 
 Studio repository for **OMNIS** ("everything"): cinematic documentaries in natural spoken Sinhala, on any subject. History, science, psychology, engineering, crime, culture, survival and human stories.
 
-**Status: Phase 1.** Brand identity and architecture are in place. The video engine is specified but not built yet.
+**Status: Phase 2.** The brand is final and the video engine works. The first pilot, `videos/bisokotuwa`, is in draft.
 
 | Where | What |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | OMNIS Studio v1 specification |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the engine works, its commands and its rules |
 | [`brand/BRAND_GUIDELINES.md`](brand/BRAND_GUIDELINES.md) | Logo, colour, safe-zone, watermark and type rules |
 | [`brand/brand-config.json`](brand/brand-config.json) | The same rules as machine-readable tokens |
 | [`brand/omnis-brand-sheet.png`](brand/omnis-brand-sheet.png) | The official logo (B) and the two reference concepts |
 | [`brand/exports/`](brand/exports) | Production files: logo, mark, avatar, banner, watermark |
 | [`brand/sinhala-caption-preview.png`](brand/sinhala-caption-preview.png) | Sinhala caption font comparison |
 
-## Rebuild the brand assets
+## Set up
 
-Needs Node 20 or later and Playwright's Chromium (`npx playwright install chromium`).
+Needs Node 22.18 or later, ffmpeg, and Playwright's Chromium (`npx playwright install chromium`).
 
 ```bash
 npm ci
 ```
+
+## Make a video
+
+```bash
+npm run omnis -- draft bisokotuwa
+```
+
+Every command and the layout of a video folder are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+Rendering uses [Remotion](https://www.remotion.dev/license), which is free for individuals and companies of up to three people. Larger companies need a paid licence.
+
+## Rebuild the brand assets
 
 ```bash
 npm run brand

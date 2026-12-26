@@ -1,6 +1,32 @@
 # OMNIS Studio v1 architecture
 
-> **Status: specification.** Nothing here is implemented yet, apart from the brand assets in `brand/`.
+> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) still needs its final artwork, a human voice recording and an owner-approved script. Particle and glass science scenes are specified but not built yet.
+
+## Using it
+
+| Command | Result |
+|---|---|
+| `npm run omnis -- check <video>` | Validates the plan, script, fonts and artwork |
+| `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
+| `npm run omnis -- render <video> --provider external` | Final 1080x1920 video and both thumbnails |
+| `npm run omnis -- thumbs <video>` | Both thumbnails only |
+| `npm run omnis -- stills <video> --at 2.5,14` | Draft frames at those seconds |
+| `npm test` and `npm run typecheck` | Engine tests and type checks |
+
+Results go to `out/<video>/`, which is not committed.
+
+## A video is one folder
+
+```
+videos/<video>/
+  script.si.txt   verified script, one sentence per line, numbers as words
+  plan.json       scenes, camera moves, caption font, thumbnail, music
+  sources.md      where each claim comes from
+  art/<scene>/    painted planes as .webp with transparency
+  media/          voice and music. Never committed: this repository is public
+```
+
+A plane saved as `name.placeholder.webp` works in drafts, but a final render refuses it. `node scripts/paint-placeholders.ts` paints the pilot's placeholders.
 
 ## Pipeline
 
@@ -34,7 +60,7 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 
 - Each scene is a stack of painted planes: background, midground, subject, foreground, atmosphere.
 - A virtual camera moves slowly, and each plane shifts in proportion to its depth.
-- Planes are painted past their visible edge, so movement never exposes a gap.
+- Planes are painted 15% past every edge (1404x2496). The plan is refused if a camera move would still expose an edge.
 - Motion is driven by the Remotion frame number, never by wall-clock time, so renders repeat exactly.
 
 ## 2. Voice: human only
@@ -48,12 +74,18 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 
 1. Take the verified script and the finished recording.
 2. Give each word a share of the speech time in proportion to its length.
-3. Measure length in **grapheme clusters**, not code points. `ක්‍රි` is one cluster made of five code points.
+3. Measure length in **written letters**, not code points. `ක්‍රි` is one letter made of five code points. JavaScript's own `Intl.Segmenter` wrongly splits it in two, so `src/captions/clusters.ts` rejoins it.
 4. Keep zero-width joiners (U+200D) intact at every step. Removing one breaks රකාරාංශය and යංසය.
 5. Each video may set `captionFont` to any font id in `brand/brand-config.json`. If it sets none, the default is `gemunu-800`.
 6. Highlight whole words only. Never split a word into separately styled letters.
 
-**Known risk: drift.** Proportional timing assumes a steady pace, and people pause. One proportion across a whole recording will slip out of sync. Alignment should therefore run per sentence, with each sentence anchored to silences detected in the audio.
+**Known risk: drift.** Proportional timing assumes a steady pace, and people pause. So `src/captions/align.ts` times each sentence separately:
+
+- ffmpeg finds the pauses, and each sentence is pinned to one.
+- Words share only the time spent speaking. Breaths inside a sentence are skipped.
+- A sentence read more than 1.5x faster or slower than the typical one stops the build and is named. This usually means the recording and script differ.
+- A less certain match prints a warning to check by ear.
+- `"anchors": { "4": 12.6 }` under `voice` in the plan pins sentence 4 to an exact second.
 
 ## 4. Thumbnails: two per video
 
@@ -67,7 +99,8 @@ Every video ships two 1080x1920 thumbnails, because the platforms cover differen
 ## 5. Sound
 
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
-- Music sits under the narration and never competes with it.
+- Music sits under the narration and dips whenever the voice speaks.
+- The finished mix is brought to -14 LUFS with peaks below -1.5 dB.
 
 ## 6. Isolation
 
@@ -75,11 +108,14 @@ This repository stands alone. It carries no names, watermarks, assets or code fr
 
 ## Fixed rules
 
-| Rule | Enforcement to build |
+| Rule | How it is enforced |
 |---|---|
-| No AI Sinhala TTS | Accept only `external` as a provider |
+| No AI Sinhala TTS | The plan and the command line accept only `external`; no recording, no final video |
 | No `faster-whisper` | Not a dependency |
-| Captions equal the script | Compare joined caption words with the script, exactly |
-| Three.js only for the two allowed subjects | Scene type declared in the scene plan and validated |
-| No `ticking-doomsday` music | Reject the track ID when the scene plan loads |
-| Two thumbnails | Build fails if either is missing |
+| Captions equal the script | Joined caption words are compared with the script on every run |
+| Captions stay readable | Every caption group is rendered and measured against the TikTok-safe area |
+| No borrowed glyphs | The chosen font must contain every letter in the script |
+| Three.js only for the two allowed subjects | Each 3D scene must declare its purpose |
+| No `ticking-doomsday` music | Any file name containing it is refused |
+| No placeholder art in a final | The final render lists the missing planes and stops |
+| Two thumbnails | Both are rendered with every final video |

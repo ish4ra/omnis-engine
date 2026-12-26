@@ -1,0 +1,207 @@
+// OMNIS command line. Run "npm run omnis" for help.
+import { bundle } from '@remotion/bundler';
+import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright';
+import { diffBox } from '../brand/src/image-diff.mjs';
+import { safe } from '../src/brand.ts';
+import { align } from '../src/captions/align.ts';
+import { spokenLength } from '../src/captions/clusters.ts';
+import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
+import type { VideoProps } from '../src/Video.tsx';
+import { findSilences, LOUDNESS, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
+import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
+import { toneTrack } from './tone.ts';
+
+const HELP = `Usage: npm run omnis -- <command> <video>
+
+  check   <video>                      Validate the plan, script and artwork
+  draft   <video>                      Watchable draft with a tone in place of the voice
+  render  <video> --provider external  Final video and both thumbnails
+  thumbs  <video>                      Both thumbnails only
+  stills  <video> --at 2.5,14          Draft frames at these seconds, for inspection`;
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { provider: { type: 'string' }, at: { type: 'string' } },
+});
+const [command, slug] = positionals;
+
+// ---------- rendering ----------
+function findBrowser(): string | null {
+  const dir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
+  const shell = existsSync(dir) && readdirSync(dir).find((d) => d.startsWith('chromium_headless_shell-'));
+  const file = shell && path.join(dir, shell, 'chrome-headless-shell-linux64/chrome-headless-shell');
+  return file && existsSync(file) ? file : null; // null: Remotion downloads its own
+}
+// Software WebGL: slower than a GPU, but identical on every machine.
+const engine = { browserExecutable: findBrowser(), chromiumOptions: { gl: 'swangle' as const }, logLevel: 'error' as const };
+const makeBundle = (p: Project) => bundle({ entryPoint: path.join(ROOT, 'src/index.ts'), publicDir: publicDir(p) });
+
+/** Drafts are 720x1280 so they render in a fraction of the time. */
+const DRAFT_SCALE = 2 / 3;
+
+async function renderVideo(serveUrl: string, inputProps: VideoProps, output: string, scale = 1) {
+  const composition = await selectComposition({ serveUrl, id: 'video', inputProps, ...engine });
+  let shown = -1;
+  await renderMedia({
+    composition,
+    serveUrl,
+    inputProps,
+    codec: 'h264',
+    scale,
+    crf: 17,
+    jpegQuality: 94,
+    audioCodec: 'aac',
+    audioBitrate: '256k',
+    pixelFormat: 'yuv420p',
+    colorSpace: 'bt709',
+    outputLocation: output,
+    concurrency: Math.max(1, cpus().length),
+    onProgress: ({ progress }) => {
+      const p = Math.floor(progress * 5) * 20;
+      if (p > shown) console.log(`  ${(shown = p)}%`);
+    },
+    ...engine,
+  });
+}
+
+async function renderThumbnails(serveUrl: string, p: Project, art: Record<string, string>, prefix = '') {
+  await Promise.all(
+    (['shorts', 'tiktok'] as const).map(async (platform) => {
+      const inputProps = { plan: p.plan, art, platform };
+      const composition = await selectComposition({ serveUrl, id: 'thumbnail', inputProps, ...engine });
+      const output = path.join(p.out, `${prefix}thumbnail-${platform}.png`);
+      await renderStill({ composition, serveUrl, inputProps, output, ...engine });
+      console.log(`wrote ${path.relative(ROOT, output)}`);
+    }),
+  );
+}
+
+/** Renders every caption group with and without captions, and measures the ink. */
+async function checkCaptionLayout(serveUrl: string, props: VideoProps) {
+  const area = safe.tiktok.clearArea;
+  const [remotion, pw] = await Promise.all([openBrowser('chrome', engine), chromium.launch()]);
+  const composition = await selectComposition({ serveUrl, id: 'video', inputProps: props, puppeteerInstance: remotion, ...engine });
+  const shot = async (frame: number, captions: boolean) => {
+    // Remotion draws from the props resolved into the composition, not inputProps.
+    const variant = { ...composition, props: { ...composition.props, captions } };
+    const { buffer } = await renderStill({ composition: variant, serveUrl, inputProps: { ...props, captions }, frame, puppeteerInstance: remotion, ...engine });
+    return buffer!;
+  };
+  const queue = [...props.timeline.chunks];
+  const problems: string[] = [];
+  await Promise.all(
+    Array.from({ length: Math.min(4, cpus().length) }, async () => {
+      const page = await pw.newPage();
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        const text = c.words.map((w) => w.text).join(' ');
+        const frame = Math.min(Math.round(((c.start + c.end) / 2) * FPS), props.timeline.frames - 20);
+        const b = await diffBox(page, await shot(frame, true), await shot(frame, false));
+        if (b.x2 < 0) problems.push(`"${text}" is not visible`);
+        else if (b.x1 < 8 || b.x2 > area.w - 4 || b.y2 > area.h - 4 || b.y1 < 900)
+          problems.push(`"${text}" leaves the safe area: x ${b.x1}-${b.x2}, y ${b.y1}-${b.y2}`);
+      }
+    }),
+  );
+  await Promise.all([remotion.close({ silent: true }), pw.close()]);
+  if (problems.length) throw new Error(`Caption layout problems:\n  - ${problems.join('\n  - ')}`);
+  console.log(`ok  all ${props.timeline.chunks.length} caption groups sit inside the TikTok-safe area`);
+}
+
+// ---------- timing ----------
+function timed(p: Project, voice: string, silenceDb: number): Timeline {
+  const { duration } = probe(voice);
+  const a = align({ sentences: p.sentences, silences: findSilences(voice, silenceDb), duration, anchors: p.plan.voice.anchors });
+  a.warnings.forEach((w) => console.warn(`WARNING  ${w}`));
+  const timeline = buildTimeline(p.plan, a, duration);
+  if (timeline.chunks.flatMap((c) => c.words.map((w) => w.text)).join(' ') !== p.sentences.join(' '))
+    throw new Error('Captions do not match the script exactly.');
+  writeFileSync(path.join(p.out, 'timeline.json'), JSON.stringify({ duration, ...timeline }, null, 1));
+  return timeline;
+}
+
+function draftProps(p: Project): VideoProps {
+  const tone = path.join(p.out, 'tone.wav');
+  toneTrack(p.sentences, tone);
+  const timeline = timed(p, tone, -38);
+  const { art, audio } = stage(p, tone);
+  return { plan: p.plan, timeline, art, audio, draft: true, captions: true };
+}
+
+// ---------- commands ----------
+async function main() {
+  if (!command || !slug) return void console.log(HELP);
+  const p = loadProject(slug);
+  mkdirSync(p.out, { recursive: true });
+  const letters = p.sentences.reduce((s, x) => s + spokenLength(x), 0);
+  console.log(`${slug}: ${p.sentences.length} sentences, ${letters} letters, ${p.plan.scenes.length} scenes, ${p.placeholders.length} placeholder layers`);
+
+  if (command === 'check') {
+    console.log(`voice    ${existsSync(p.voice) ? 'found' : 'not recorded yet'}`);
+    console.log(`music    ${p.music ? (existsSync(p.music) ? 'found' : 'missing') : 'none'}`);
+  } else if (command === 'draft') {
+    const props = draftProps(p);
+    const serveUrl = await makeBundle(p);
+    await checkCaptionLayout(serveUrl, props);
+    const output = path.join(p.out, 'draft.mp4');
+    await renderVideo(serveUrl, props, output, DRAFT_SCALE);
+    await renderThumbnails(serveUrl, p, props.art, 'draft-');
+    console.log(`wrote ${path.relative(ROOT, output)} (${(props.timeline.frames / FPS).toFixed(1)}s)`);
+  } else if (command === 'stills') {
+    const props = draftProps(p);
+    const serveUrl = await makeBundle(p);
+    const composition = await selectComposition({ serveUrl, id: 'video', inputProps: props, ...engine });
+    await Promise.all(
+      (values.at ?? '1').split(',').map((s) =>
+        renderStill({ composition, serveUrl, inputProps: props, frame: Math.min(Math.round(Number(s) * FPS), props.timeline.frames - 1), output: path.join(p.out, `still-${s}.png`), ...engine }),
+      ),
+    );
+  } else if (command === 'thumbs') {
+    const { art } = stage(p, null);
+    await renderThumbnails(await makeBundle(p), p, art, p.placeholders.length ? 'draft-' : '');
+  } else if (command === 'render') {
+    if (values.provider !== 'external') throw new Error('A final render needs a human recording: add --provider external');
+    if (!existsSync(p.voice)) throw new Error(`No voice recording at ${path.relative(ROOT, p.voice)}. A final video is never made without one.`);
+    if (p.music && !existsSync(p.music)) throw new Error(`Music file not found: ${path.relative(ROOT, p.music)}`);
+    if (p.placeholders.length) throw new Error(`These layers are still placeholders: ${p.placeholders.join(', ')}`);
+    const voice = path.join(p.out, 'voice.wav');
+    const mixed = path.join(p.out, 'mix.wav');
+    prepareVoice(p.voice, voice, p.plan.voice.silenceDb);
+    const timeline = timed(p, voice, p.plan.voice.silenceDb);
+    mix(voice, p.music ? { file: p.music, gainDb: p.plan.music!.gainDb } : null, mixed);
+    const { art, audio } = stage(p, mixed);
+    const props: VideoProps = { plan: p.plan, timeline, art, audio, draft: false, captions: true };
+    const serveUrl = await makeBundle(p);
+    await checkCaptionLayout(serveUrl, props);
+    const output = path.join(p.out, `${slug}.mp4`);
+    await renderVideo(serveUrl, props, output);
+    await renderThumbnails(serveUrl, p, art);
+    checkMaster(output, timeline.frames / FPS);
+    console.log(`wrote ${path.relative(ROOT, output)}`);
+  } else throw new Error(`Unknown command "${command}".\n\n${HELP}`);
+}
+
+function checkMaster(file: string, seconds: number) {
+  const { duration, streams } = probe(file);
+  const v = streams.find((s) => s.codec_type === 'video')!;
+  const a = streams.find((s) => s.codec_type === 'audio');
+  const lufs = measureLoudness(file);
+  const faults = [
+    v.width === 1080 && v.height === 1920 ? '' : `size is ${v.width}x${v.height}`,
+    v.codec_name === 'h264' && v.r_frame_rate === `${FPS}/1` ? '' : `video is ${v.codec_name} at ${v.r_frame_rate}`,
+    a?.codec_name === 'aac' ? '' : 'audio is not AAC',
+    Math.abs(duration - seconds) < 0.15 ? '' : `length is ${duration}s, expected ${seconds}s`,
+    Math.abs(lufs - LOUDNESS.lufs) <= 1 ? '' : `loudness is ${lufs} LUFS`,
+  ].filter(Boolean);
+  if (faults.length) throw new Error(`The finished file is wrong: ${faults.join('; ')}`);
+  console.log(`ok  master is 1080x1920, ${FPS}fps, ${duration.toFixed(1)}s, ${lufs} LUFS`);
+}
+
+main().catch((e: unknown) => {
+  console.error(`\nSTOPPED  ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+});

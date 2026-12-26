@@ -6,6 +6,8 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import opentype from 'opentype.js';
 import { scene } from './scene.mjs';
+import { captionOutline } from './caption-outline.mjs';
+import { diffBox } from './image-diff.mjs';
 
 const BRAND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(BRAND, rel));
@@ -64,25 +66,7 @@ async function inkBox(page, selector) {
   await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')), selector);
   const b = await page.screenshot();
   await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = '')), selector);
-  return probe.evaluate(async ([ua, ub]) => {
-    const load = async (u) => {
-      const i = new Image();
-      i.src = u;
-      await i.decode();
-      const c = new OffscreenCanvas(i.width, i.height).getContext('2d');
-      c.drawImage(i, 0, 0);
-      return c.getImageData(0, 0, i.width, i.height);
-    };
-    const [A, B] = [await load(ua), await load(ub)];
-    let [x1, y1, x2, y2] = [1e9, 1e9, -1, -1];
-    for (let y = 0; y < A.height; y++)
-      for (let x = 0; x < A.width; x++) {
-        const k = (y * A.width + x) * 4;
-        const d = Math.abs(A.data[k] - B.data[k]) + Math.abs(A.data[k + 1] - B.data[k + 1]) + Math.abs(A.data[k + 2] - B.data[k + 2]);
-        if (d > 40) [x1, y1, x2, y2] = [Math.min(x1, x), Math.min(y1, y), Math.max(x2, x + 1), Math.max(y2, y + 1)];
-      }
-    return { x1, y1, x2, y2 };
-  }, [dataUri('image/png', a), dataUri('image/png', b)]);
+  return diffBox(probe, a, b);
 }
 const inside = (b, z, pad = 0) => b.x1 >= z.x + pad && b.y1 >= z.y + pad && b.x2 <= z.x + z.w - pad && b.y2 <= z.y + z.h - pad;
 const fmt = (b) => `x ${b.x1}-${b.x2}, y ${b.y1}-${b.y2}`;
@@ -193,14 +177,7 @@ let banner;
   check(Math.max(...heights) - Math.min(...heights) < 1.5, `caption fonts share one optical size (${heights.map((h) => h.toFixed(1))}px)`);
 
   const words = si.testSentence.split(' ').map((w) => (w === si.testActiveWord ? `<b>${w}</b>` : w)).join(' ');
-  // Round-cornered outline, painted entirely behind the letterforms.
-  const outline = [
-    ...Array.from({ length: 24 }, (_, i) => {
-      const t = (i / 24) * 2 * Math.PI;
-      return `${(Math.cos(t) * c.strokePx).toFixed(2)}px ${(Math.sin(t) * c.strokePx).toFixed(2)}px 0 ${c.strokeColor}`;
-    }),
-    c.softShadow,
-  ].join(',');
+  const outline = captionOutline(c.strokePx, c.strokeColor, c.softShadow);
   const top = 136;
   const rowH = (tk.h - top) / si.fonts.length;
   const rows = si.fonts.map((f, i) => `

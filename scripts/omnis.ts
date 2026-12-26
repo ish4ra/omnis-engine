@@ -20,7 +20,7 @@ const HELP = `Usage: npm run omnis -- <command> <video>
 
   check   <video>                      Validate the plan, script and artwork
   draft   <video>                      Watchable draft with a tone in place of the voice
-  render  <video> --provider external  Final video and both thumbnails
+  render  <video> --provider <name>    Final video and both thumbnails. <name> must match the plan's voice
   thumbs  <video>                      Both thumbnails only
   stills  <video> --at 2.5,14          Draft frames at these seconds, for inspection`;
 
@@ -141,7 +141,7 @@ async function main() {
   console.log(`${slug}: ${p.sentences.length} sentences, ${letters} letters, ${p.plan.scenes.length} scenes, ${p.placeholders.length} placeholder layers`);
 
   if (command === 'check') {
-    console.log(`voice    ${existsSync(p.voice) ? 'found' : 'not recorded yet'}`);
+    console.log(`voice    ${p.plan.voice.provider}, ${existsSync(p.voice) ? 'found' : 'missing'}`);
     console.log(`music    ${p.music ? (existsSync(p.music) ? 'found' : 'missing') : 'none'}`);
   } else if (command === 'draft') {
     const props = draftProps(p);
@@ -164,8 +164,10 @@ async function main() {
     const { art } = stage(p, null);
     await renderThumbnails(await makeBundle(p), p, art, p.placeholders.length ? 'draft-' : '');
   } else if (command === 'render') {
-    if (values.provider !== 'external') throw new Error('A final render needs a human recording: add --provider external');
-    if (!existsSync(p.voice)) throw new Error(`No voice recording at ${path.relative(ROOT, p.voice)}. A final video is never made without one.`);
+    const { provider } = p.plan.voice;
+    if (values.provider !== provider) throw new Error(`This plan's voice is "${provider}". Confirm it with --provider ${provider}`);
+    if (!existsSync(p.voice))
+      throw new Error(`No voice at ${path.relative(ROOT, p.voice)}. ${provider === 'external' ? 'Add the recording there.' : `Make it with: npm run speak -- ${slug}`}`);
     if (p.music && !existsSync(p.music)) throw new Error(`Music file not found: ${path.relative(ROOT, p.music)}`);
     if (p.placeholders.length) throw new Error(`These layers are still placeholders: ${p.placeholders.join(', ')}`);
     const voice = path.join(p.out, 'voice.wav');

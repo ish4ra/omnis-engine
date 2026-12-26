@@ -37,7 +37,10 @@ export const planSchema = z
     slug: id,
     title: z.string().min(1),
     voice: z.strictObject({
-      provider: z.literal('external', { error: 'The voice must be a human recording: provider "external" only. AI speech is not allowed.' }),
+      provider: z.enum(['external', 'elevenlabs', 'gemini'], { error: 'The voice provider must be "external" (a human recording), "elevenlabs" or "gemini".' }),
+      /** AI voices only: which voice speaks, and how. ElevenLabs takes a voice id and ignores style. */
+      name: z.string().min(1).optional(),
+      style: z.string().min(1).optional(),
       file: z.string().default('voice.wav'),
       /** Anything quieter than this counts as a pause. */
       silenceDb: z.number().min(-70).max(-15).default(-38),
@@ -52,6 +55,8 @@ export const planSchema = z
     scenes: z.array(z.discriminatedUnion('engine', [parallaxScene, threeScene])).min(1),
   })
   .superRefine((plan, ctx) => {
+    if ((plan.voice.provider === 'external') === (plan.voice.name !== undefined))
+      ctx.addIssue({ code: 'custom', path: ['voice', 'name'], message: 'An AI voice must be named, and a human recording must not be.' });
     const order = plan.scenes.flatMap((s) => s.sentences);
     if (order.some((n, i) => n !== i + 1))
       ctx.addIssue({ code: 'custom', path: ['scenes'], message: `Scenes must cover sentences 1, 2, 3... in order, once each. Found: ${order.join(', ')}` });

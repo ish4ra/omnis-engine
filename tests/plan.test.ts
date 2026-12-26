@@ -26,7 +26,14 @@ test('a valid plan passes and defaults to Gemunu 800', () => {
   const { captionFont: _, ...rest } = good();
   assert.equal(parsePlan(rest).captionFont, 'gemunu-800');
 });
-test('only a human voice is accepted', () => rejects((p) => (p.voice.provider = 'elevenlabs'), /human recording/));
+test('AI voices must be named, and human recordings must not be', () => {
+  for (const provider of ['elevenlabs', 'gemini']) {
+    rejects((p) => (p.voice = { provider }), /must be named/);
+    assert.equal(parsePlan({ ...good(), voice: { provider, name: 'Someone' } }).voice.name, 'Someone');
+  }
+  rejects((p) => (p.voice.name = 'Someone'), /must not be/);
+});
+test('unknown voice providers are refused', () => rejects((p) => (p.voice = { provider: 'robot', name: 'x' }), /voice provider must be/));
 test('3D is refused for anything but its two purposes', () => rejects((p) => (p.scenes[1]!.purpose = 'landmark'), /Paint anything else/));
 test('ticking-doomsday music is refused in any spelling', () => {
   for (const file of ['ticking-doomsday.mp3', 'Ticking Doomsday v2.wav', 'ticking_doomsday.flac'])

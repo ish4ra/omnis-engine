@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) has an approved script. It has its final artwork. It still needs a human voice recording and music. Particle and glass science scenes are specified but not built yet.
+> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) has an approved script. It has its final artwork. It still needs its voice and music. Particle and glass science scenes are specified but not built yet.
 
 ## Using it
 
@@ -8,7 +8,8 @@
 |---|---|
 | `npm run omnis -- check <video>` | Validates the plan, script, fonts and artwork |
 | `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
-| `npm run omnis -- render <video> --provider external` | Final 1080x1920 video and both thumbnails |
+| `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take |
+| `npm run omnis -- render <video> --provider <name>` | Final 1080x1920 video and both thumbnails |
 | `npm run omnis -- thumbs <video>` | Both thumbnails only |
 | `npm run omnis -- stills <video> --at 2.5,14` | Draft frames at those seconds |
 | `npm test` and `npm run typecheck` | Engine tests and type checks |
@@ -33,7 +34,7 @@ To use other artwork, run `npm run art -- <video> <scene>/<plane> <image>`. It f
 ## Pipeline
 
 ```
-verified Sinhala script ──┬─> human voiceover (--provider external)
+verified Sinhala script ──┬─> voice: human recording or named AI voice
                           │            │
                           └─> proportional word alignment <┘
                                        │
@@ -65,10 +66,21 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 - Planes are painted 15% past every edge (1404x2496). The plan is refused if a camera move would still expose an edge.
 - Motion is driven by the Remotion frame number, never by wall-clock time, so renders repeat exactly.
 
-## 2. Voice: human only
+## 2. Voice: human or AI, always declared
 
-- Narration is a human Sinhala recording, passed in with `--provider external`.
-- **No AI Sinhala text-to-speech**, including as a draft or fallback. If the recording is missing, the build stops.
+The studio began as human voice only. The owner later chose to allow AI Sinhala voices as well.
+
+| `voice.provider` | Voice | Also needed |
+|---|---|---|
+| `external` | A human recording saved as `media/voice.wav` | Nothing |
+| `gemini` | Google `gemini-3.8-flash-tts` | `name`, optional `style`, and `GEMINI_API_KEY` |
+| `elevenlabs` | ElevenLabs `eleven_v4` | `name` (a voice id), and `ELEVENLABS_API_KEY` |
+
+- An AI voice is sent the approved script word for word, in one take.
+- `--provider` must repeat what the plan says, so a video never gets a different kind of voice by accident.
+- There is no fallback. If the voice file is missing, the build stops.
+- Listen to every AI take in full. The timing checks notice skipped or repeated sentences, not mispronounced words.
+- Turn on the platform's AI-content label when posting.
 
 ## 3. Captions: exact script, no transcription
 
@@ -113,7 +125,7 @@ This repository stands alone. It carries no names, watermarks, assets or code fr
 
 | Rule | How it is enforced |
 |---|---|
-| No AI Sinhala TTS | The plan and the command line accept only `external`; no recording, no final video |
+| The kind of voice is declared | AI voices must be named in the plan, and `--provider` must match it |
 | No `faster-whisper` | Not a dependency |
 | Captions equal the script | Joined caption words are compared with the script on every run |
 | Captions stay readable | Every caption group is rendered and measured against the TikTok-safe area |

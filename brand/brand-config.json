@@ -6,10 +6,10 @@
     "language": "si-LK"
   },
   "status": {
-    "logo": "pending-owner-choice",
+    "logo": "chosen: concept b",
     "captionFont": "chosen: gemunu-800 by default, any candidate per video"
   },
-  "recommendedConcept": "b",
+  "activeConcept": "b",
   "concepts": {
     "a": {
       "name": "The Aperture O",

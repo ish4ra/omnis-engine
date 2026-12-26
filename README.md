@@ -9,7 +9,8 @@ Studio repository for **OMNIS** ("everything"): cinematic documentaries in natur
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | OMNIS Studio v1 specification |
 | [`brand/BRAND_GUIDELINES.md`](brand/BRAND_GUIDELINES.md) | Logo, colour, safe-zone, watermark and type rules |
 | [`brand/brand-config.json`](brand/brand-config.json) | The same rules as machine-readable tokens |
-| [`brand/omnis-brand-sheet.png`](brand/omnis-brand-sheet.png) | All three logo concepts on one sheet |
+| [`brand/omnis-brand-sheet.png`](brand/omnis-brand-sheet.png) | The official logo (B) and the two reference concepts |
+| [`brand/exports/`](brand/exports) | Production files: logo, mark, avatar, banner, watermark |
 | [`brand/sinhala-caption-preview.png`](brand/sinhala-caption-preview.png) | Sinhala caption font comparison |
 
 ## Rebuild the brand assets

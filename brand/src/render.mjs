@@ -10,7 +10,7 @@ import { scene } from './scene.mjs';
 const BRAND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(BRAND, rel));
 const config = JSON.parse(read('brand-config.json'));
-const { concepts, safeZones, sinhalaTypography: si, recommendedConcept: rec } = config;
+const { concepts, safeZones, sinhalaTypography: si, activeConcept: rec } = config;
 const IDS = ['a', 'b', 'c'];
 
 const failures = [];
@@ -123,7 +123,7 @@ async function checkNoOverlap(page, label) {
 
 // ---------- 0. config and SVG hygiene ----------
 for (const k of ['defaultCaption', 'defaultThumbnailTitle']) check(si.fonts.some((f) => f.id === si[k]), `${k} (${si[k]}) is a bundled font`);
-for (const f of [...readdirSync(path.join(BRAND, 'concepts')).filter((x) => x.endsWith('.svg')).map((x) => `concepts/${x}`), 'exports/omnis-watermark.svg']) {
+for (const f of ['concepts', 'exports'].flatMap((d) => readdirSync(path.join(BRAND, d)).filter((x) => x.endsWith('.svg')).map((x) => `${d}/${x}`))) {
   const s = read(f).toString().replace('http://www.w3.org/2000/svg', '');
   check(!/<(text|image|style|script|foreignObject)|https?:|NaN|undefined/.test(s), `${f} is pure vector paths`);
 }
@@ -134,6 +134,7 @@ for (const id of IDS) {
     `body{background:${concepts[id].palette.dark};display:grid;place-items:center}img{height:${id === 'b' ? 690 : 650}px}`,
     `<img class="m" src="${svgUri(`concepts/concept-${id}-mark.svg`)}">`));
   await save(page, `concepts/concept-${id}-avatar-1080.png`, 1080, 1080);
+  if (id === rec) await save(page, 'exports/omnis-avatar-1080.png', 1080, 1080);
   const b = await inkBox(page, '.m');
   const reach = Math.hypot(Math.max(540 - b.x1, b.x2 - 540), 0) / 540;
   check(reach < 0.7 && Math.abs(b.x1 + b.x2 - 1080) <= 2 && Math.abs(b.y1 + b.y2 - 1080) <= 2, `avatar ${id} centred, clear of the circular crop`);

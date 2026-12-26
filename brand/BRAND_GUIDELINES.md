@@ -1,10 +1,24 @@
 # OMNIS brand guidelines
 
-**Caption font:** Gemunu Libre 800 by default, and any of the four bundled fonts can be chosen per video. **Logo:** still open for the owner; Concept B is recommended. Machine-readable values live in [`brand-config.json`](brand-config.json).
+**Caption font:** Gemunu Libre 800 by default, and any of the four bundled fonts can be chosen per video. **Logo:** Concept B, The Monolith Split. Machine-readable values live in [`brand-config.json`](brand-config.json).
+
+## Official logo
+
+The OMNIS logo is **The Monolith Split**. Use these files for all published work:
+
+| File in `exports/` | Use |
+|---|---|
+| `omnis-logo.svg`, `omnis-logo-on-light.svg` | Full logo on dark or light backgrounds |
+| `omnis-mark.svg`, `omnis-mark-on-light.svg` | The O alone |
+| `omnis-avatar-1080.png` | Profile picture on every platform |
+| `omnis-youtube-banner-2560x1440.png` | YouTube channel banner |
+| `omnis-watermark.svg`, `omnis-watermark.png` | Video watermark |
 
 ## Logo concepts
 
-| | A: The Aperture O | B: The Monolith Split (recommended) | C: Editorial Wordmark + Micro-Dot |
+Concepts A and C are kept for reference only. Do not publish them.
+
+| | A: The Aperture O | B: The Monolith Split (official) | C: Editorial Wordmark + Micro-Dot |
 |---|---|---|---|
 | Idea | A thick wall bored off-axis, with light on its inner lip | One O seen on two planes at once | A tilted editorial O whose thinnest point is a copper dot |
 | Lockup | Mark beside the wordmark | Mark is the O of the wordmark | Mark is the O of the wordmark |

@@ -183,11 +183,18 @@ for (const id of ['a', 'b', 'c']) {
   write(`concepts/concept-${id}-logo-on-light.svg`, svg(`OMNIS: ${name}`, lockup, lockup.layers, onLight));
   write(`concepts/concept-${id}-mark.svg`, svg(`OMNIS mark: ${name}`, mark.box, mark.layers, onDark));
   write(`concepts/concept-${id}-mark-on-light.svg`, svg(`OMNIS mark: ${name}`, mark.box, mark.layers, onLight));
+  // The chosen concept is also exported under its production names.
+  if (id === config.activeConcept) {
+    write('exports/omnis-logo.svg', svg('OMNIS', lockup, lockup.layers, onDark));
+    write('exports/omnis-logo-on-light.svg', svg('OMNIS', lockup, lockup.layers, onLight));
+    write('exports/omnis-mark.svg', svg('OMNIS', mark.box, mark.layers, onDark));
+    write('exports/omnis-mark-on-light.svg', svg('OMNIS', mark.box, mark.layers, onLight));
+  }
 }
 
 // Watermark: single colour. B opens a hairline between its planes so the split
 // still reads without the second colour.
-const rec = config.recommendedConcept;
+const rec = config.activeConcept;
 const wm = marks[rec](rec === 'b' ? { gap: 2.4 } : undefined);
 const mono = { ink: config.concepts[rec].palette.light, accent: config.concepts[rec].palette.light };
 write('exports/omnis-watermark.svg', svg('OMNIS watermark', wm.box, wm.layers, mono, ' opacity="0.6"'));

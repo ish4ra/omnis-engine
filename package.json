@@ -14,7 +14,8 @@
     "omnis": "node scripts/omnis.ts",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc -p .",
-    "art": "node scripts/fit-art.ts"
+    "art": "node scripts/fit-art.ts",
+    "paint": "node scripts/paint-art.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

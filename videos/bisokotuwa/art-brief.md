@@ -1,8 +1,10 @@
 # Artwork brief: බිසෝකොටුව
 
-21 planes across five painted scenes. The style frame comes first and needs the owner's approval. It is then the reference image for every plane.
+21 planes across five painted scenes.
 
-## Style, used in every prompt
+**Decision by the owner:** the pilot uses the flat painted artwork made in code by `scripts/paint-art.ts`. No AI images were generated. The style prompt and style frame below are kept only in case the scenes are ever repainted with an image model.
+
+## Style prompt, unused for the pilot
 > Painterly gouache and oil illustration, visible confident brushwork, cinematic low light, restrained palette of deep blue-black, warm ochre and muted green, one warm amber light source, soft atmospheric depth, serious documentary tone. No text, no lettering, no logos, no borders, no modern objects.
 
 ## Technical rules
@@ -13,7 +15,7 @@
 - People wear plain wrapped cloth of ancient Sri Lanka. No armour, crowns or invented costume. Faces are turned away or in shadow.
 - No sluice gate or lifting gear anywhere: none survives, so none is shown.
 
-## Style frame
+## Style frame, unused for the pilot
 Scene `01-reservoir` as one finished painting: a vast ancient Sri Lankan reservoir at dusk, low blue hills, amber light on the water, a grassy earth embankment sweeping in from the left, dark tree branches framing the upper right.
 
 ## Planes, far to near

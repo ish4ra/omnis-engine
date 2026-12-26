@@ -10,14 +10,15 @@
   "scripts": {
     "brand:logos": "node brand/src/build-logos.mjs",
     "brand:render": "node brand/src/render.mjs",
-    "brand": "npm run brand:logos && npm run brand:render",
+    "brand": "npm run brand:logos && npm run brand:social && npm run brand:render",
     "omnis": "node scripts/omnis.ts",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc -p .",
     "art": "node scripts/fit-art.ts",
     "paint": "node scripts/paint-art.ts",
     "speak": "node scripts/speak.ts",
-    "compose": "node scripts/compose.ts"
+    "compose": "node scripts/compose.ts",
+    "brand:social": "node brand/src/social.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

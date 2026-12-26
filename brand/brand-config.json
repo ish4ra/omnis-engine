@@ -6,10 +6,29 @@
     "language": "si-LK"
   },
   "status": {
-    "logo": "chosen: concept b",
+    "logo": "locked: concept b is the official OMNIS identity",
     "captionFont": "chosen: gemunu-800 by default, any candidate per video"
   },
   "activeConcept": "b",
+  "identity": {
+    "locked": true,
+    "name": "The Monolith Split",
+    "logo": "exports/omnis-logo.svg",
+    "mark": "exports/omnis-mark.svg",
+    "palette": {
+      "void": "#0D0F14",
+      "bone": "#F5F7FA",
+      "amber": "#F59E0B"
+    },
+    "tagline": {
+      "text": "සියල්ල",
+      "treatment": "editorial",
+      "font": "AbhayaLibre-800.ttf",
+      "fill": "solid bone to warm platinum gradient",
+      "accents": "tapered amber hairlines with split dots, flush with the width of OMNIS",
+      "rule": "Never set the tagline in another font, as an outline, or with reduced opacity."
+    }
+  },
   "concepts": {
     "a": {
       "name": "The Aperture O",
@@ -85,6 +104,32 @@
       "y": 508.5,
       "w": 1546,
       "h": 423
+    },
+    "facebookCover_1640x924": {
+      "x": 160,
+      "y": 170,
+      "w": 1320,
+      "h": 430,
+      "avatar": {
+        "x": 0,
+        "y": 620,
+        "w": 560,
+        "h": 304
+      },
+      "note": "Desktop shows about y 150-774. The avatar area is kept free of text."
+    },
+    "xHeader_1500x500": {
+      "x": 420,
+      "y": 60,
+      "w": 1020,
+      "h": 380,
+      "avatar": {
+        "x": 0,
+        "y": 300,
+        "w": 410,
+        "h": 200
+      },
+      "note": "The profile photo covers the bottom left; the edges may be cropped."
     }
   },
   "sinhalaTypography": {

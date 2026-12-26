@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built, first pilot rendered.** The pilot (`videos/bisokotuwa`) is complete and awaits the owner's check by ear. Particle and glass science scenes are specified but not built yet.
+> **Status: engine built, first pilot finished.** The pilot (`videos/bisokotuwa`) is finished and approved. Particle and glass science scenes are specified but not built yet.
 
 ## Using it
 

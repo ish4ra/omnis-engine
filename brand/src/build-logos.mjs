@@ -189,6 +189,8 @@ for (const id of ['a', 'b', 'c']) {
     write('exports/omnis-logo-on-light.svg', svg('OMNIS', lockup, lockup.layers, onLight));
     write('exports/omnis-mark.svg', svg('OMNIS', mark.box, mark.layers, onDark));
     write('exports/omnis-mark-on-light.svg', svg('OMNIS', mark.box, mark.layers, onLight));
+    write('exports/omnis-watermark-full.svg', svg('OMNIS', lockup, lockup.layers, onDark));
+    write('exports/omnis-watermark-icon.svg', svg('OMNIS', mark.box, mark.layers, onDark));
   }
 }
 

@@ -1,109 +1,16 @@
 // Renders every OMNIS brand PNG in headless Chromium and fails on any broken
 // dimension, font fallback, safe-zone breach, clip or overlap.
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
 import opentype from 'opentype.js';
 import { scene } from './scene.mjs';
 import { captionOutline } from './caption-outline.mjs';
-import { diffBox } from './image-diff.mjs';
+import { BRAND, check, checkFonts, checkNoOverlap, config, dataUri, face, finish, fmt, inkBox, inside, open, page$, read, save, svgUri } from './browser.mjs';
 
-const BRAND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (rel) => readFileSync(path.join(BRAND, rel));
-const config = JSON.parse(read('brand-config.json'));
 const { concepts, safeZones, sinhalaTypography: si, activeConcept: rec } = config;
 const IDS = ['a', 'b', 'c'];
-
-const failures = [];
-const check = (ok, msg) => {
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
-  if (!ok) failures.push(msg);
-};
-
-// ---------- assets ----------
-const dataUri = (mime, buf) => `data:${mime};base64,${Buffer.from(buf).toString('base64')}`;
-const svgUri = (rel) => dataUri('image/svg+xml', read(rel));
-const face = (family, weight, file) =>
-  `@font-face{font-family:'${family}';font-weight:${weight};src:url(${dataUri('font/ttf', read(`fonts/${file}`))}) format('truetype')}`;
-
 const UI_FONTS = face('Jost', 400, 'Jost-400.ttf') + face('Jost', 500, 'Jost-500.ttf');
 const SINHALA_FONTS = si.fonts.map((c) => face(c.family, c.weight, c.file)).join('');
-const TAGLINE_FONT = face('Noto Sans Sinhala', 500, 'NotoSansSinhala-500.ttf');
-
-const page$ = (w, h, css, body) => `<!doctype html><html lang="si"><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}html,body{width:${w}px;height:${h}px;overflow:hidden}
-body{position:relative;font-family:Jost;-webkit-font-smoothing:antialiased}img,svg{display:block}
-${css}</style><body>${body}</body></html>`;
-
-// ---------- browser helpers ----------
-const browser = await chromium.launch();
-
-async function open(w, h, html) {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-  await page.setContent(html, { waitUntil: 'load' });
-  await page.evaluate(async () => {
-    await Promise.all([...document.fonts].map((f) => f.load()));
-    await document.fonts.ready;
-  });
-  return page;
-}
-
-async function save(page, rel, w, h, opts = {}) {
-  const buf = await page.screenshot({ type: 'png', ...opts });
-  writeFileSync(path.join(BRAND, rel), buf);
-  const [pw, ph, colour] = [buf.readUInt32BE(16), buf.readUInt32BE(20), buf[25]];
-  check(pw === w && ph === h, `${rel} is ${pw}x${ph} (${(buf.length / 1e6).toFixed(2)} MB)`);
-  if (opts.omitBackground) check(colour === 6, `${rel} has an alpha channel`);
-  return buf;
-}
-
-// True painted extent of one element (stroke and shadow-free ink included):
-// diff the page with and without it.
-const probe = await browser.newPage();
-async function inkBox(page, selector) {
-  const a = await page.screenshot();
-  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')), selector);
-  const b = await page.screenshot();
-  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = '')), selector);
-  return diffBox(probe, a, b);
-}
-const inside = (b, z, pad = 0) => b.x1 >= z.x + pad && b.y1 >= z.y + pad && b.x2 <= z.x + z.w - pad && b.y2 <= z.y + z.h - pad;
-const fmt = (b) => `x ${b.x1}-${b.x2}, y ${b.y1}-${b.y2}`;
-
-// Every glyph under each selector must come from the intended embedded font.
-async function checkFonts(page, selector, expected) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('DOM.enable');
-  await cdp.send('CSS.enable');
-  const { root } = await cdp.send('DOM.getDocument');
-  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
-  for (const nodeId of nodeIds) {
-    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
-    const ok = fonts.length === 1 && fonts[0].isCustomFont && fonts[0].familyName.startsWith(expected);
-    check(ok, `${selector} drawn only with ${expected} [${fonts.map((f) => `${f.familyName}:${f.glyphCount}`)}]`);
-  }
-  if (!nodeIds.length) check(false, `${selector} not found`);
-}
-
-async function checkNoOverlap(page, label) {
-  const hits = await page.evaluate(() => {
-    const els = [...document.querySelectorAll('[data-box]')];
-    const out = [];
-    els.forEach((a, i) => {
-      const r = a.getBoundingClientRect();
-      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`${a.dataset.box} leaves the canvas`);
-      if (getComputedStyle(a).overflow !== 'hidden' && a.scrollWidth > a.clientWidth + 1 && a.clientWidth) out.push(`${a.dataset.box} overflows`);
-      els.slice(i + 1).forEach((b) => {
-        const q = b.getBoundingClientRect();
-        if (r.left < q.right - 0.5 && q.left < r.right - 0.5 && r.top < q.bottom - 0.5 && q.top < r.bottom - 0.5)
-          out.push(`${a.dataset.box} / ${b.dataset.box}`);
-      });
-    });
-    return out;
-  });
-  check(hits.length === 0, `${label}: no overlapping or overflowing boxes ${hits.join('; ')}`);
-}
 
 // ---------- 0. config and SVG hygiene ----------
 for (const k of ['defaultCaption', 'defaultThumbnailTitle']) check(si.fonts.some((f) => f.id === si[k]), `${k} (${si[k]}) is a bundled font`);
@@ -118,7 +25,6 @@ for (const id of IDS) {
     `body{background:${concepts[id].palette.dark};display:grid;place-items:center}img{height:${id === 'b' ? 690 : 650}px}`,
     `<img class="m" src="${svgUri(`concepts/concept-${id}-mark.svg`)}">`));
   await save(page, `concepts/concept-${id}-avatar-1080.png`, 1080, 1080);
-  if (id === rec) await save(page, 'exports/omnis-avatar-1080.png', 1080, 1080);
   const b = await inkBox(page, '.m');
   const reach = Math.hypot(Math.max(540 - b.x1, b.x2 - 540), 0) / 540;
   check(reach < 0.7 && Math.abs(b.x1 + b.x2 - 1080) <= 2 && Math.abs(b.y1 + b.y2 - 1080) <= 2, `avatar ${id} centred, clear of the circular crop`);
@@ -133,34 +39,8 @@ for (const id of IDS) {
   await page.close();
 }
 
-// ---------- 3. YouTube banner ----------
-let banner;
-{
-  const { palette } = concepts[rec];
-  const z = safeZones.youtubeBanner_2560x1440;
-  // The canvas itself is the mark at giant scale: two shifted half-rings whose
-  // opening is wider than the safe zone, so the logo sits in clear space.
-  const half = (side, dy, fill, op) => {
-    const [R, r, s] = [1430, 930, side < 0 ? 0 : 1];
-    return `<path fill="${fill}" opacity="${op}" d="M1280 ${720 + dy - R}A${R} ${R} 0 0 ${s} 1280 ${720 + dy + R}V${720 + dy + r}A${r} ${r} 0 0 ${1 - s} 1280 ${720 + dy - r}Z"/>`;
-  };
-  const page = await open(2560, 1440, page$(2560, 1440, `${TAGLINE_FONT}
-    body{background:${palette.dark}}
-    .bg{position:absolute;inset:0}
-    .core{position:absolute;left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
-    .logo{width:880px}
-    .tag{font:500 50px/1.5 'Noto Sans Sinhala';color:${palette.light};opacity:.72}`,
-    `<svg class="bg" viewBox="0 0 2560 1440">${half(-1, -130, palette.light, 0.035)}${half(1, 130, palette.accent, 0.075)}</svg>
-     <div class="core"><img class="logo" src="${svgUri(`concepts/concept-${rec}-logo.svg`)}"><div class="tag">${config.brand.tagline}</div></div>`));
-  banner = await save(page, 'exports/omnis-youtube-banner-2560x1440.png', 2560, 1440);
-  check(banner.length < 6e6, 'banner is under the 6 MB upload limit');
-  for (const s of ['.logo', '.tag']) {
-    const b = await inkBox(page, s);
-    check(inside(b, z, 12), `banner ${s} inside the 1546x423 safe zone (${fmt(b)})`);
-  }
-  await checkFonts(page, '.tag', 'Noto Sans Sinhala');
-  await page.close();
-}
+// ---------- 3. YouTube banner (drawn by social.mjs) ----------
+const banner = read('exports/social/omnis-youtube-banner-2560x1440.png');
 
 // ---------- 4. Sinhala caption shootout ----------
 {
@@ -285,9 +165,4 @@ let banner;
   await page.close();
 }
 
-await browser.close();
-if (failures.length) {
-  console.error(`\n${failures.length} check(s) failed`);
-  process.exit(1);
-}
-console.log('\nAll brand checks passed');
+await finish('brand');

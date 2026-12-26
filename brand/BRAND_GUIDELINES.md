@@ -4,15 +4,36 @@
 
 ## Official logo
 
-The OMNIS logo is **The Monolith Split**. Use these files for all published work:
+The OMNIS logo is **The Monolith Split**. It is locked as the official identity. Use these files for all published work:
 
 | File in `exports/` | Use |
 |---|---|
 | `omnis-logo.svg`, `omnis-logo-on-light.svg` | Full logo on dark or light backgrounds |
 | `omnis-mark.svg`, `omnis-mark-on-light.svg` | The O alone |
-| `omnis-avatar-1080.png` | Profile picture on every platform |
-| `omnis-youtube-banner-2560x1440.png` | YouTube channel banner |
-| `omnis-watermark.svg`, `omnis-watermark.png` | Video watermark |
+| `social/` | Profile pictures and banners, ready to upload |
+| `omnis-watermark-full`, `omnis-watermark-icon` (`.svg`, `.png`) | Transparent white and amber marks for use anywhere |
+| `omnis-watermark.svg`, `omnis-watermark.png` | The one-colour watermark the video engine uses |
+
+## The සියල්ල lockup
+
+The tagline is always set in **Abhaya Libre ExtraBold**, in a solid bone-to-platinum gradient, between two tapered amber hairlines that end in split dots. The row is exactly as wide as `OMNIS`. `src/lockup.mjs` draws it at any size.
+
+- Never set the tagline in another font, as an outline, or with reduced opacity.
+- Do not use the lockup when the logo is narrower than 150px. Use the logo alone.
+- `exports/siyalla-lockup-variants.png` shows the chosen design beside the two that were rejected.
+
+## Social media kit
+
+Files are in `exports/social/`. `omnis-social-kit-preview.png` shows them together.
+
+| File | Logo and tagline stay inside | Kept clear |
+|---|---|---|
+| `omnis-pfp-icon-1080x1080.png` | The circular crop | Use this as the profile picture |
+| `omnis-pfp-wordmark-1080x1080.png` | The circular crop | Only for places that show it larger than 120px |
+| `omnis-youtube-banner-2560x1440.png` | x 507-2053, y 508.5-931.5 | |
+| `omnis-facebook-cover-1640x924.png` | x 160-1480, y 170-600 | Bottom left, for the profile photo |
+| `omnis-x-header-1500x500.png` | x 420-1440, y 60-440 | Bottom left, for the profile photo |
+| `omnis-tiktok-banner-1080x1920.png` | x 0-842, y 0-1382 | Right 22% and bottom 28% |
 
 ## Logo concepts
 

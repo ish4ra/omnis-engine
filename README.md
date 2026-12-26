@@ -2,7 +2,7 @@
 
 Studio repository for **OMNIS** ("everything"): cinematic documentaries in natural spoken Sinhala, on any subject. History, science, psychology, engineering, crime, culture, survival and human stories.
 
-**Status: Phase 2.** The brand is final and the video engine works. The first pilot, `videos/bisokotuwa`, is in draft.
+**Status: Phase 2.** The brand is final and the video engine works. The first pilot, `videos/bisokotuwa`, is finished and approved.
 
 | Where | What |
 |---|---|
@@ -10,7 +10,8 @@ Studio repository for **OMNIS** ("everything"): cinematic documentaries in natur
 | [`brand/BRAND_GUIDELINES.md`](brand/BRAND_GUIDELINES.md) | Logo, colour, safe-zone, watermark and type rules |
 | [`brand/brand-config.json`](brand/brand-config.json) | The same rules as machine-readable tokens |
 | [`brand/omnis-brand-sheet.png`](brand/omnis-brand-sheet.png) | The official logo (B) and the two reference concepts |
-| [`brand/exports/`](brand/exports) | Production files: logo, mark, avatar, banner, watermark |
+| [`brand/exports/`](brand/exports) | Production files: logo, mark and watermarks |
+| [`brand/exports/social/`](brand/exports/social) | Profile pictures and banners for YouTube, Facebook, X and TikTok |
 | [`brand/sinhala-caption-preview.png`](brand/sinhala-caption-preview.png) | Sinhala caption font comparison |
 
 ## Set up

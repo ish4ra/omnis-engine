@@ -1,6 +1,6 @@
 # Sources: බිසෝකොටුව
 
-**Status:** draft script, awaiting the owner's language check. Sentence numbers match `script.si.txt`.
+**Status:** script approved by the owner. Sentence numbers match `script.si.txt`.
 
 | # | Claim | Basis |
 |---|---|---|

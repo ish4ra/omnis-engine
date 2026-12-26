@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) still needs its final artwork, a human voice recording and an owner-approved script. Particle and glass science scenes are specified but not built yet.
+> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) has an approved script. It still needs its final artwork and a human voice recording. Particle and glass science scenes are specified but not built yet.
 
 ## Using it
 
@@ -27,6 +27,8 @@ videos/<video>/
 ```
 
 A plane saved as `name.placeholder.webp` works in drafts, but a final render refuses it. `node scripts/paint-placeholders.ts` paints the pilot's placeholders.
+
+To add finished artwork, run `npm run art -- <video> <scene>/<plane> <image>`. It fits the image to size, checks it, saves it as WebP and removes the placeholder.
 
 ## Pipeline
 

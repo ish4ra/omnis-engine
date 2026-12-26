@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built, first pilot in draft.** The pilot (`videos/bisokotuwa`) has an approved script. It has its final artwork. It still needs its voice and music. Particle and glass science scenes are specified but not built yet.
+> **Status: engine built, first pilot rendered.** The pilot (`videos/bisokotuwa`) is complete and awaits the owner's check by ear. Particle and glass science scenes are specified but not built yet.
 
 ## Using it
 
@@ -9,6 +9,7 @@
 | `npm run omnis -- check <video>` | Validates the plan, script, fonts and artwork |
 | `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
 | `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take |
+| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence |
 | `npm run omnis -- render <video> --provider <name>` | Final 1080x1920 video and both thumbnails |
 | `npm run omnis -- thumbs <video>` | Both thumbnails only |
 | `npm run omnis -- stills <video> --at 2.5,14` | Draft frames at those seconds |

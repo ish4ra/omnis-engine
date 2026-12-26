@@ -1,8 +1,13 @@
 {
   "slug": "bisokotuwa",
   "title": "බිසෝකොටුව",
-  "voice": { "provider": "external", "file": "voice.wav" },
-  "music": null,
+  "voice": {
+    "provider": "gemini",
+    "name": "Charon",
+    "style": "calm, measured Sinhala documentary narrator with clear pauses between sentences",
+    "file": "voice.wav"
+  },
+  "music": { "file": "music.wav", "gainDb": -18 },
   "captionFont": "gemunu-800",
   "thumbnail": { "title": "වතුර හීලෑ කළ ළිඳ", "scene": "03-inlet" },
   "scenes": [

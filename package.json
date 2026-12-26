@@ -16,7 +16,8 @@
     "typecheck": "tsc -p .",
     "art": "node scripts/fit-art.ts",
     "paint": "node scripts/paint-art.ts",
-    "speak": "node scripts/speak.ts"
+    "speak": "node scripts/speak.ts",
+    "compose": "node scripts/compose.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

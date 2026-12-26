@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import opentype from 'opentype.js';
+import { DESIGNS, SHARE, SPACE } from './siyalla.mjs';
 
 const BRAND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(readFileSync(path.join(BRAND, 'brand-config.json'), 'utf8'));
@@ -160,7 +161,7 @@ const lockups = {
 // ---------- output ----------
 const draw = (layers, colors) =>
   layers
-    .map((l) => `  <path fill="${colors[l.fill]}" fill-rule="${l.t?.includes('scale') === false ? 'nonzero' : 'evenodd'}"${l.t ? ` transform="${l.t}"` : ''} d="${l.d}"/>`)
+    .map((l) => `  <path fill="${colors[l.fill]}" fill-rule="${l.rule ?? (l.t?.includes('scale') === false ? 'nonzero' : 'evenodd')}"${l.t ? ` transform="${l.t}"` : ''} d="${l.d}"/>`)
     .join('\n');
 
 const svg = (title, { x = 0, y = 0, w, h }, layers, colors, attrs = '') =>
@@ -189,6 +190,24 @@ for (const id of ['a', 'b', 'c']) {
     write('exports/omnis-logo-on-light.svg', svg('OMNIS', lockup, lockup.layers, onLight));
     write('exports/omnis-mark.svg', svg('OMNIS', mark.box, mark.layers, onDark));
     write('exports/omnis-mark-on-light.svg', svg('OMNIS', mark.box, mark.layers, onLight));
+    // The drawn tagline: every design is kept, the chosen one is also exported.
+    for (const [design, { name: label, parts, box }] of Object.entries(DESIGNS)) {
+      const s = (lockup.w * SHARE) / box.w;
+      const top = lockup.h + lockup.w * SPACE;
+      const word = parts.map((l) => ({ ...l, rule: 'nonzero' }));
+      const t = `translate(${n((lockup.w * (1 - SHARE)) / 2 - box.x * s)} ${n(top - box.y * s)}) scale(${+s.toFixed(5)})`;
+      const full = { w: lockup.w, h: top + box.h * s, layers: [...lockup.layers, ...word.map((l) => ({ ...l, t }))] };
+      const chosen = design === config.identity.tagline.treatment;
+      for (const [suffix, colors] of [['', onDark], ['-on-light', onLight]]) {
+        const [a, b] = [svg(`සියල්ල: ${label}`, box, word, colors), svg(`OMNIS සියල්ල: ${label}`, full, full.layers, colors)];
+        write(`concepts/siyalla-${design}${suffix}.svg`, a);
+        write(`concepts/siyalla-${design}-lockup${suffix}.svg`, b);
+        if (chosen) {
+          write(`exports/omnis-siyalla${suffix}.svg`, a);
+          write(`exports/omnis-lockup${suffix}.svg`, b);
+        }
+      }
+    }
     write('exports/omnis-watermark-full.svg', svg('OMNIS', lockup, lockup.layers, onDark));
     write('exports/omnis-watermark-icon.svg', svg('OMNIS', mark.box, mark.layers, onDark));
   }

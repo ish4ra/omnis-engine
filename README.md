@@ -12,6 +12,7 @@ Studio repository for **OMNIS** ("everything"): cinematic documentaries in natur
 | [`brand/omnis-brand-sheet.png`](brand/omnis-brand-sheet.png) | The official logo (B) and the two reference concepts |
 | [`brand/exports/`](brand/exports) | Production files: logo, mark and watermarks |
 | [`brand/exports/social/`](brand/exports/social) | Profile pictures and banners for YouTube, Facebook, X and TikTok |
+| [`brand/archive/`](brand/archive) | Every earlier tagline design, with finished banners and how to switch back |
 | [`brand/sinhala-caption-preview.png`](brand/sinhala-caption-preview.png) | Sinhala caption font comparison |
 
 ## Set up

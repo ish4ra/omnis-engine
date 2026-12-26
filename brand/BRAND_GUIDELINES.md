@@ -10,17 +10,20 @@ The OMNIS logo is **The Monolith Split**. It is locked as the official identity.
 |---|---|
 | `omnis-logo.svg`, `omnis-logo-on-light.svg` | Full logo on dark or light backgrounds |
 | `omnis-mark.svg`, `omnis-mark-on-light.svg` | The O alone |
+| `omnis-lockup` (`.svg`, `.png`, `-on-light.svg`) | `OMNIS` with the `සියල්ල` tagline |
+| `omnis-siyalla` (`.svg`, `.png`, `-on-light.svg`) | The tagline alone |
 | `social/` | Profile pictures and banners, ready to upload |
 | `omnis-watermark-full`, `omnis-watermark-icon` (`.svg`, `.png`) | Transparent white and amber marks for use anywhere |
 | `omnis-watermark.svg`, `omnis-watermark.png` | The one-colour watermark the video engine uses |
 
 ## The සියල්ල lockup
 
-The tagline is always set in **Abhaya Libre ExtraBold**, in a solid bone-to-platinum gradient, between two tapered amber hairlines that end in split dots. The row is exactly as wide as `OMNIS`. `src/lockup.mjs` draws it at any size.
+The tagline is a drawing called **Cut Stone**, not a font: solid bone-white letters opened by square cuts, with `ි` and `්` as separate amber pieces. It sits centred under `OMNIS` at one third of the logo's width. `src/siyalla.mjs` holds the drawing.
 
-- Never set the tagline in another font, as an outline, or with reduced opacity.
-- Do not use the lockup when the logo is narrower than 150px. Use the logo alone.
-- `exports/siyalla-lockup-variants.png` shows the chosen design beside the two that were rejected.
+- Always use the drawing. Never type the tagline in a font.
+- Never outline it, recolour it, or lower its opacity.
+- Do not use the lockup when the logo is narrower than 220px. Use the logo alone.
+- `exports/siyalla-lockup-variants.png` shows it beside the two spare designs. Every earlier version is kept in [`archive/`](archive).
 
 ## Social media kit
 

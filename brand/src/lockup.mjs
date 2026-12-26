@@ -1,12 +1,9 @@
 // OMNIS with the drawn සියල්ල centred beneath it.
 import { config, svgUri } from './browser.mjs';
-import { DESIGNS } from './siyalla.mjs';
+import { DESIGNS, SHARE, SPACE } from './siyalla.mjs';
 
 const { light, accent } = config.concepts[config.activeConcept].palette;
 const FILL = { ink: light, accent };
-/** Width of the word, and the space above it, as shares of the logo width. */
-export const SHARE = 1 / 3;
-const SPACE = 0.062;
 
 export const siyalla = (id, style = '') => {
   const { parts, box: b } = DESIGNS[id];

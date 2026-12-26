@@ -2,6 +2,10 @@
 // pen strokes. The openings are cut wide, because the word is used small.
 import { stroke } from './pen.mjs';
 
+/** Width of the word, and the space above it, as shares of the logo width. */
+export const SHARE = 1 / 3;
+export const SPACE = 0.062;
+
 /** One path per colour, so touching strokes merge without a seam. */
 function finish(name, strokes) {
   const all = strokes.flatMap((p) => p.points);

@@ -1,54 +1,25 @@
-// Draws the සියල්ල comparison card, every social media asset and one review
-// sheet. Fails on a wrong size, a substituted font, cut lettering, or anything
-// that strays outside a platform's safe zone.
+// Draws every social media asset and one review sheet. Fails on a wrong size,
+// cut lettering, or anything that strays outside a platform's safe zone.
+// With a design name (ring, line, stone) it only draws that design's banners,
+// into archive/banners-<design>.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { BRAND, check, checkFonts, checkNoOverlap, config, dataUri, face, finish, fmt, inkBox, inside, open, page$, read, save, svgUri } from './browser.mjs';
+import { BRAND, check, checkNoOverlap, config, dataUri, face, finish, fmt, inkBox, inside, open, page$, read, save, svgUri } from './browser.mjs';
 import { backdrop } from './backdrop.mjs';
-import { lockup, LOCKUP_FONTS, VARIANTS } from './lockup.mjs';
+import { lockup } from './lockup.mjs';
+import { DESIGNS, SHARE } from './siyalla.mjs';
 
 const { palette } = config.concepts[config.activeConcept];
-const { tagline } = config.brand;
-const { treatment } = config.identity.tagline;
+const spare = process.argv[2];
+const design = spare ?? config.identity.tagline.treatment;
+if (!DESIGNS[design]) throw new Error(`Unknown design ${design}. Use: ${Object.keys(DESIGNS).join(', ')}`);
 const zones = config.safeZones;
 const UI = face('Jost', 400, 'Jost-400.ttf') + face('Jost', 500, 'Jost-500.ttf');
-const OUT = 'exports/social';
+const OUT = spare ? `archive/banners-${spare}` : 'exports/social';
 mkdirSync(path.join(BRAND, OUT), { recursive: true });
 
 const BG = `body{background:${palette.dark}}.bg{position:absolute;inset:0}`;
-/** Gradient lettering must cover the same area as plain lettering, or a sign was cut off. */
-async function checkLettering(page, scope, font, label) {
-  await checkFonts(page, `${scope} .word`, font);
-  const a = await inkBox(page, `${scope} .word`);
-  const probe = await page.addStyleTag({ content: `${scope} .word{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;overflow:visible!important}` });
-  const b = await inkBox(page, `${scope} .word`);
-  await probe.evaluate((e) => e.remove());
-  const off = Math.max(...['x1', 'x2', 'y1', 'y2'].map((k) => Math.abs(a[k] - b[k])));
-  check(off <= 1, `${label}: සියල්ල is complete, no sign cut off (${fmt(a)})`);
-}
-
-// ---------- 1. comparison card ----------
-{
-  const [W, H, col] = [2400, 1000, 800];
-  const parts = Object.entries(VARIANTS).map(([id, v], i) => {
-    const l = lockup(id, 560, tagline);
-    const s = lockup(id, 150, tagline);
-    return {
-      css: l.css.replaceAll('.lockup', `.${id} .big .lockup`) + s.css.replaceAll('.lockup', `.${id} .small .lockup`),
-      html: `<section class="${id}${id === treatment ? ' won' : ''}" style="left:${i * col}px"><h2>${i + 1}. ${v.name}${id === treatment ? '<b>Chosen</b>' : ''}</h2><div class="big">${l.html}</div><div class="small">${s.html}</div><p>${v.font}, and at phone size</p></section>`,
-    };
-  });
-  const page = await open(W, H, page$(W, H, `${UI}${LOCKUP_FONTS}body{background:${palette.dark}}
-    section{position:absolute;top:0;width:${col}px;height:${H}px;color:${palette.light};border-left:1px solid rgba(245,247,250,.1)}
-    .won{background:#151922}h2{position:absolute;left:56px;top:52px;font:500 30px/1.2 Jost}h2 b{margin-left:20px;font-weight:500;color:${palette.accent}}
-    .big{position:absolute;inset:150px 0 330px;display:grid;place-items:center}.small{position:absolute;left:0;right:0;top:720px;display:grid;place-items:center}
-    p{position:absolute;left:0;right:0;bottom:56px;text-align:center;font:400 24px/1.3 Jost;color:#A9AFBC}${parts.map((p) => p.css).join('')}`, parts.map((p) => p.html).join('')));
-  await save(page, 'exports/siyalla-lockup-variants.png', W, H);
-  for (const [id, v] of Object.entries(VARIANTS)) await checkLettering(page, `.${id} .big`, v.font, `variant ${id}`);
-  await page.close();
-}
-
-// ---------- 2. profile pictures ----------
+// ---------- 1. profile pictures ----------
 const shots = {};
 async function profile(name, body, css, selector, limit) {
   const page = await open(1080, 1080, page$(1080, 1080, `${BG}.m{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}${css}`, body));
@@ -58,55 +29,62 @@ async function profile(name, body, css, selector, limit) {
   check(reach < limit && Math.abs(b.x1 + b.x2 - 1080) <= 2 && Math.abs(b.y1 + b.y2 - 1080) <= 2, `profile ${name}: centred, reaches ${(reach * 100).toFixed(0)}% of the circle`);
   await page.close();
 }
-const disc = await backdrop(1080, 1080, 540, 540, [[900, 640], [620, 470]], { warm: 0.6 });
-await Promise.all([
-  profile('icon', `${disc}<img class="m mark" src="${svgUri('exports/omnis-mark.svg')}">`, '.mark{height:800px}', '.mark', 0.75),
-  profile('wordmark', `${disc}<img class="m logo" src="${svgUri('exports/omnis-logo.svg')}">`, '.logo{width:780px}', '.logo', 0.8),
-]);
+if (!spare) {
+  const disc = await backdrop(1080, 1080, 540, 540, [[900, 640], [620, 470]], { warm: 0.6 });
+  await Promise.all([
+    profile('icon', `${disc}<img class="m mark" src="${svgUri('exports/omnis-mark.svg')}">`, '.mark{height:800px}', '.mark', 0.75),
+    profile('wordmark', `${disc}<img class="m logo" src="${svgUri('exports/omnis-logo.svg')}">`, '.logo{width:780px}', '.logo', 0.8),
+  ]);
+}
 
-// ---------- 3. banners ----------
+// ---------- 2. banners ----------
 /** at: centre of the lockup. zone: where logo and tagline must stay. keepOut: covered by the platform. */
 async function banner(name, w, h, { logo, at, rings, zone, keepOut }) {
-  const l = lockup(treatment, logo, tagline);
-  const page = await open(w, h, page$(w, h, `${LOCKUP_FONTS}${BG}${l.css}.core{position:absolute;left:${at[0]}px;top:${at[1]}px;transform:translate(-50%,-50%)}`,
-    `${await backdrop(w, h, at[0], at[1], rings)}<div class="core">${l.html}</div>`));
-  // Centre what is drawn, not its box: Sinhala fonts carry empty line space.
-  const ink = await inkBox(page, '.lockup');
-  const nudge = [at[0] - (ink.x1 + ink.x2) / 2, at[1] - (ink.y1 + ink.y2) / 2].map(Math.round);
-  await page.addStyleTag({ content: `.core{margin:${nudge[1]}px 0 0 ${nudge[0]}px}` });
+  const page = await open(w, h, page$(w, h, `${BG}.core{position:absolute;left:${at[0]}px;top:${at[1]}px;transform:translate(-50%,-50%)}`,
+    `${await backdrop(w, h, at[0], at[1], rings)}<div class="core">${lockup(design, logo)}</div>`));
   const file = `omnis-${name}-${w}x${h}.png`;
   shots[name] = await save(page, `${OUT}/${file}`, w, h);
   check(shots[name].length < 6e6, `${name} is under 6 MB`);
-  for (const s of ['.logo', '.row']) {
+  for (const s of ['.logo', '.word']) {
     const b = await inkBox(page, s);
     check(inside(b, zone, 10), `${name} ${s} inside its safe zone (${fmt(b)})`);
     if (keepOut) check(b.x1 > keepOut.x + keepOut.w || b.y2 < keepOut.y, `${name} ${s} clear of the profile photo`);
   }
-  await checkLettering(page, '.core', VARIANTS[treatment].font, name);
+  const { box } = DESIGNS[design];
+  const b = await inkBox(page, '.word');
+  const width = logo * SHARE;
+  const off = Math.max(Math.abs(b.x2 - b.x1 - width), Math.abs(b.y2 - b.y1 - (width * box.h) / box.w), Math.abs((b.x1 + b.x2) / 2 - at[0]));
+  check(off <= 2, `${name}: සියල්ල is whole, centred and a third of the logo`);
   await page.close();
 }
 const fb = zones.facebookCover_1640x924;
 const x = zones.xHeader_1500x500;
 await Promise.all([
-  banner('youtube-banner', 2560, 1440, { logo: 820, at: [1280, 720], rings: [[1720, 1290], [1250, 930], [890, 690]], zone: zones['youtubeBanner_2560x1440'] }),
-  banner('facebook-cover', 1640, 924, { logo: 700, at: [820, 385], rings: [[1130, 850], [820, 610], [585, 455]], zone: fb, keepOut: fb.avatar }),
-  banner('x-header', 1500, 500, { logo: 520, at: [750, 248], rings: [[1010, 750], [720, 530], [505, 385]], zone: x, keepOut: x.avatar }),
+  banner('youtube-banner', 2560, 1440, { logo: 900, at: [1280, 720], rings: [[1720, 1290], [1250, 930], [890, 690]], zone: zones['youtubeBanner_2560x1440'] }),
+  banner('facebook-cover', 1640, 924, { logo: 740, at: [820, 385], rings: [[1130, 850], [820, 610], [585, 455]], zone: fb, keepOut: fb.avatar }),
+  banner('x-header', 1500, 500, { logo: 560, at: [750, 248], rings: [[1010, 750], [720, 530], [505, 385]], zone: x, keepOut: x.avatar }),
   banner('tiktok-banner', 1080, 1920, { logo: 580, at: [540, 720], rings: [[1230, 950], [910, 700], [665, 440]], zone: zones.vertical_1080x1920.tiktok.clearArea }),
 ]);
 
-// ---------- 4. transparent watermarks ----------
-for (const [name, w, h, css] of [['full', 2400, 640, 'width:2200px'], ['icon', 1024, 1024, 'height:960px']]) {
-  const page = await open(w, h, page$(w, h, `body{display:grid;place-items:center}img{${css}}`, `<img src="${svgUri(`exports/omnis-watermark-${name}.svg`)}">`));
-  await save(page, `exports/omnis-watermark-${name}.png`, w, h, { omitBackground: true });
+// ---------- 3. transparent watermarks ----------
+const marks = [
+  ['watermark-full', 2400, 640, 'width:2200px'],
+  ['watermark-icon', 1024, 1024, 'height:960px'],
+  ['lockup', 2400, 1100, 'width:2200px'],
+  ['siyalla', 2400, 1000, 'width:2200px'],
+];
+for (const [name, w, h, css] of spare ? [] : marks) {
+  const page = await open(w, h, page$(w, h, `body{display:grid;place-items:center}img{${css}}`, `<img src="${svgUri(`exports/omnis-${name}.svg`)}">`));
+  await save(page, `exports/omnis-${name}.png`, w, h, { omitBackground: true });
   await page.addStyleTag({ content: 'body{background:#000}' });
   const b = await inkBox(page, 'img');
-  check(inside(b, { x: 0, y: 0, w, h }, 20), `watermark ${name} is not cut off (${fmt(b)})`);
-  check(b.x2 - b.x1 > w * 0.75 || b.y2 - b.y1 > h * 0.75, `watermark ${name} fills its canvas`);
+  check(inside(b, { x: 0, y: 0, w, h }, 20), `${name} is not cut off (${fmt(b)})`);
+  check(b.x2 - b.x1 > w * 0.75 || b.y2 - b.y1 > h * 0.75, `${name} fills its canvas`);
   await page.close();
 }
 
-// ---------- 5. review sheet ----------
-{
+// ---------- 4. review sheet ----------
+if (!spare) {
   const [W, H, M, G] = [2400, 1900, 72, 40];
   const png = (n) => dataUri('image/png', shots[n]);
   const [yt, fbW, tk] = [{ w: 1240, h: 697.5 }, 860, { w: 360, h: 640 }];

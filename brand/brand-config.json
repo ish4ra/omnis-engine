@@ -22,11 +22,17 @@
     },
     "tagline": {
       "text": "සියල්ල",
-      "treatment": "editorial",
-      "font": "AbhayaLibre-800.ttf",
-      "fill": "solid bone to warm platinum gradient",
-      "accents": "tapered amber hairlines with split dots, flush with the width of OMNIS",
-      "rule": "Never set the tagline in another font, as an outline, or with reduced opacity."
+      "treatment": "stone",
+      "name": "Cut Stone",
+      "drawing": "exports/omnis-siyalla.svg",
+      "lockup": "exports/omnis-lockup.svg",
+      "widthShareOfLogo": 0.3333,
+      "minLogoWidth": 220,
+      "spareTreatments": [
+        "ring",
+        "line"
+      ],
+      "rule": "A drawing, never typed in a font. Never outline it, recolour it, or lower its opacity."
     }
   },
   "concepts": {

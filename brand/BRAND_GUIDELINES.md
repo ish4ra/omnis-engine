@@ -12,6 +12,7 @@ The OMNIS logo is **The Monolith Split**. It is locked as the official identity.
 | `omnis-mark.svg`, `omnis-mark-on-light.svg` | The O alone |
 | `omnis-lockup` (`.svg`, `.png`, `-on-light.svg`) | `OMNIS` with the `සියල්ල` tagline |
 | `omnis-siyalla` (`.svg`, `.png`, `-on-light.svg`) | The tagline alone |
+| `omnis-*-on-dark.png`, `omnis-*-on-light.png` | The lockup, tagline and both watermarks on solid brand dark, or in dark letters for light backgrounds |
 | `social/` | Profile pictures and banners, ready to upload |
 | `omnis-watermark-full`, `omnis-watermark-icon` (`.svg`, `.png`) | Transparent white and amber marks for use anywhere |
 | `omnis-watermark.svg`, `omnis-watermark.png` | The one-colour watermark the video engine uses |

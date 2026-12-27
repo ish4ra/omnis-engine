@@ -67,21 +67,30 @@ await Promise.all([
 ]);
 
 // ---------- 3. transparent watermarks ----------
+// Each comes three ways: light on transparent, light on the brand's dark, and
+// dark on transparent for light backgrounds.
 const marks = [
-  ['watermark-full', 2400, 640, 'width:2200px'],
-  ['watermark-icon', 1024, 1024, 'height:960px'],
-  ['lockup', 2400, 1100, 'width:2200px'],
-  ['siyalla', 2400, 1000, 'width:2200px'],
+  ['watermark-full', 'logo', 2400, 640, 'width:2200px'],
+  ['watermark-icon', 'mark', 1024, 1024, 'height:960px'],
+  ['lockup', 'lockup', 2400, 1100, 'width:2200px'],
+  ['siyalla', 'siyalla', 2400, 1000, 'width:2200px'],
 ];
-for (const [name, w, h, css] of spare ? [] : marks) {
-  const page = await open(w, h, page$(w, h, `body{display:grid;place-items:center}img{${css}}`, `<img src="${svgUri(`exports/omnis-${name}.svg`)}">`));
-  await save(page, `exports/omnis-${name}.png`, w, h, { omitBackground: true });
-  await page.addStyleTag({ content: 'body{background:#000}' });
+const versions = [
+  { suffix: '', behind: '#000' },
+  { suffix: '-on-dark', solid: palette.dark, css: 'transform:scale(.84);' },
+  { suffix: '-on-light', behind: '#fff' },
+];
+async function transparent([name, drawing, w, h, size], { suffix, behind, solid, css = '' }) {
+  const svg = suffix === '-on-light' ? `${drawing}-on-light` : name;
+  const page = await open(w, h, page$(w, h, `body{display:grid;place-items:center;${solid ? `background:${solid}` : ''}}img{${css}${size}}`, `<img src="${svgUri(`exports/omnis-${svg}.svg`)}">`));
+  await save(page, `exports/omnis-${name}${suffix}.png`, w, h, solid ? {} : { omitBackground: true });
+  if (behind) await page.addStyleTag({ content: `body{background:${behind}}` });
   const b = await inkBox(page, 'img');
-  check(inside(b, { x: 0, y: 0, w, h }, 20), `${name} is not cut off (${fmt(b)})`);
-  check(b.x2 - b.x1 > w * 0.75 || b.y2 - b.y1 > h * 0.75, `${name} fills its canvas`);
+  check(inside(b, { x: 0, y: 0, w, h }, 20), `${name}${suffix} is not cut off (${fmt(b)})`);
+  check(b.x2 - b.x1 > w * 0.75 || b.y2 - b.y1 > h * 0.75, `${name}${suffix} fills its canvas`);
   await page.close();
 }
+if (!spare) for (const mark of marks) await Promise.all(versions.map((v) => transparent(mark, v)));
 
 // ---------- 4. review sheet ----------
 if (!spare) {

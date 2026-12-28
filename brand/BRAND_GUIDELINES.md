@@ -83,12 +83,13 @@ The logo and tagline stay inside the central **1546x423** area: x 507-2053, y 50
 
 ## Watermark
 
-- **Position:** top-left, at x 64, y 176, 84px high on a 1080x1920 frame.
-- **Why there:** it sits below the platform's top tabs and away from the right-hand buttons.
-- **Look:** one colour at 60% opacity, already built into the files. Do not lower it again.
-- **Bright scenes:** add a soft dark shadow behind it when compositing.
+- **Lockup:** the split-O icon, 21px high, with a small `OMNIS` beside it: Red Hat Display 600, 14.5px, 0.22em spacing, 8px gap, centred on the icon.
+- **Position:** top-left, at x 44, y 50 on a 1080x1920 frame.
+- **Look:** bone white `#F5F7FA` at 24% opacity, already built into the files. Do not lower it again.
+- **Trade-off:** this high up, the Shorts and TikTok top bars can cover it inside the apps. That is accepted: it is meant to be barely there.
+- **Bright scenes:** a very faint dark shadow sits behind it.
 - **Motion:** none. No pulsing, spinning or moving between corners.
-- **Files:** `exports/omnis-watermark.svg` and the transparent `exports/omnis-watermark.png`.
+- **Files:** `exports/omnis-watermark.svg` (1 unit is 1 frame pixel) and the transparent `exports/omnis-watermark.png`. Both are built from `safeZones.vertical_1080x1920.watermark` in `brand-config.json`.
 
 ## Sinhala typography
 

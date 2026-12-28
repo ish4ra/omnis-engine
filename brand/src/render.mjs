@@ -33,7 +33,7 @@ for (const id of IDS) {
 
 // ---------- 2. watermark ----------
 {
-  const page = await open(1024, 1024, page$(1024, 1024, `body{display:grid;place-items:center}img{height:960px}`,
+  const page = await open(1024, 1024, page$(1024, 1024, `body{display:grid;place-items:center}img{width:960px}`,
     `<img src="${svgUri('exports/omnis-watermark.svg')}">`));
   await save(page, 'exports/omnis-watermark.png', 1024, 1024, { omitBackground: true });
   await page.close();
@@ -122,7 +122,7 @@ const banner = read('exports/social/omnis-youtube-banner-2560x1440.png');
   const cropW = W - M - cropX;
   const stripH = Math.round((cropW * 423) / 2560);
   const k = vw / 1080;
-  const frame = (id) => `<div class="fr" style="width:1080px;height:1920px">${scene(id)}<img src="${svgUri('exports/omnis-watermark.svg')}" style="position:absolute;left:${wm.x}px;top:${wm.y}px;height:${wm.height}px"></div>`;
+  const frame = (id) => `<div class="fr" style="width:1080px;height:1920px">${scene(id)}<img src="${svgUri('exports/omnis-watermark.svg')}" style="position:absolute;left:${wm.x}px;top:${wm.y}px;height:${wm.iconHeight}px"></div>`;
 
   const columns = IDS.map((id, i) => {
     const c = concepts[id];
@@ -159,7 +159,7 @@ const banner = read('exports/social/omnis-youtube-banner-2560x1440.png');
     <div class="l" data-box="l3" style="left:${cropX}px">Banner as desktop crops it</div>
     <div class="pv" data-box="strip" style="left:${cropX}px;width:${cropW}px;height:${stripH}px"><img style="object-fit:cover" src="${dataUri('image/png', banner)}"></div>
     <div class="l" data-box="l4" style="left:${cropX}px;top:${pv.y + stripH + 32}px">Watermark at actual size</div>
-    <div class="pv" data-box="crop" style="left:${cropX}px;width:${cropW}px;top:${pv.y + stripH + 80}px;height:${pv.h - stripH - 80}px"><div style="margin-top:-60px">${frame('z')}</div></div>`));
+    <div class="pv" data-box="crop" style="left:${cropX}px;width:${cropW}px;top:${pv.y + stripH + 80}px;height:${pv.h - stripH - 80}px"><div style="margin-top:0">${frame('z')}</div></div>`));
   await save(page, 'omnis-brand-sheet.png', W, H);
   await checkNoOverlap(page, 'brand sheet');
   await page.close();

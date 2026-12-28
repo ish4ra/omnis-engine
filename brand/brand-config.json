@@ -98,11 +98,19 @@
       },
       "watermark": {
         "corner": "top-left",
-        "x": 64,
-        "y": 176,
-        "height": 84,
-        "opacity": 0.6,
-        "note": "Sits below the platform's top tabs."
+        "x": 44,
+        "y": 50,
+        "iconHeight": 21,
+        "gap": 8,
+        "wordmark": {
+          "text": "OMNIS",
+          "font": "RedHatDisplay-600.ttf",
+          "sizePx": 14.5,
+          "letterSpacingEm": 0.22
+        },
+        "color": "#F5F7FA",
+        "opacity": 0.24,
+        "note": "One faint lockup, high in the corner. The opacity is built into exports/omnis-watermark.svg, whose units are frame pixels."
       }
     },
     "youtubeBanner_2560x1440": {

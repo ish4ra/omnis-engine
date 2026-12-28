@@ -213,9 +213,34 @@ for (const id of ['a', 'b', 'c']) {
   }
 }
 
-// Watermark: single colour. B opens a hairline between its planes so the split
-// still reads without the second colour.
-const rec = config.activeConcept;
-const wm = marks[rec](rec === 'b' ? { gap: 2.4 } : undefined);
-const mono = { ink: config.concepts[rec].palette.light, accent: config.concepts[rec].palette.light };
-write('exports/omnis-watermark.svg', svg('OMNIS watermark', wm.box, wm.layers, mono, ' opacity="0.6"'));
+// Watermark: a tiny one-colour lockup, drawn in frame pixels from the config.
+// A hairline between the two planes keeps the split readable in one colour.
+{
+  const wm = config.safeZones.vertical_1080x1920.watermark;
+  const { text, font: fontFile, sizePx, letterSpacingEm } = wm.wordmark;
+  const icon = marks[config.activeConcept](config.activeConcept === 'b' ? { gap: 2.4 } : undefined);
+  const k = wm.iconHeight / icon.box.h;
+  const buf = readFileSync(path.join(BRAND, 'fonts', fontFile));
+  const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const cap = font.charToGlyph('I').getPath(0, 0, sizePx).getBoundingBox();
+  const baseline = wm.iconHeight / 2 + (cap.y2 - cap.y1) / 2;
+  const start = icon.box.w * k + wm.gap - font.charToGlyph(text[0]).getPath(0, 0, sizePx).getBoundingBox().x1;
+  let x = start;
+  let end = 0;
+  let d = '';
+  for (const ch of text) {
+    const glyph = font.charToGlyph(ch);
+    const outlined = glyph.getPath(x, baseline, sizePx);
+    d += outlined.toPathData(3);
+    end = outlined.getBoundingBox().x2;
+    x += (glyph.advanceWidth / font.unitsPerEm + letterSpacingEm) * sizePx;
+  }
+  const s = +k.toFixed(5);
+  const layers = [
+    ...icon.layers.map((l) => ({ ...l, rule: 'evenodd', t: `translate(${n(-icon.box.x * k)} ${n(-icon.box.y * k)}) scale(${s})` })),
+    { d, fill: 'ink', rule: 'nonzero' },
+  ];
+  const [w, h] = [Math.ceil(end), wm.iconHeight];
+  const drawn = svg('OMNIS watermark', { w, h }, layers, { ink: wm.color, accent: wm.color }, ` width="${w}" height="${h}" opacity="${wm.opacity}"`);
+  write('exports/omnis-watermark.svg', drawn);
+}

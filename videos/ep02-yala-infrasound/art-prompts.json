@@ -1,0 +1,294 @@
+{
+  "paintings": {
+    "01-shore": {
+      "seed": 7,
+      "prompt": "A highly detailed painterly matte painting, visible oil brushwork, cinematic documentary keyframe. Quiet dawn on the wild empty shoreline of Yala National Park, Sri Lanka. A curved beach of coarse golden sand with a thin lace of surf, a group of large smooth rounded granite boulders at the water's edge in the middle right, low dunes with dry scrub. Beyond, a dark slate-blue ocean, and all along the far horizon a long low ominous dark swell of water raised above the normal sea level, heavy and silent. Heavy blue-grey clouds with one thin band of golden amber dawn light at the horizon, warm rim light on the wet boulders, pale coastal mist. At the very bottom, dark silhouettes of thorny coastal bushes and beach grass in shadow. Slate-blue, misty grey and amber palette, volumetric mist, deep atmosphere, tall vertical composition, horizon in the upper middle, dark quiet lower third.",
+      "horizon": 0.5095,
+      "landFrom": 0.41,
+      "planes": {
+        "sky": 0,
+        "swell": "swell",
+        "coast": 0.035,
+        "near": 0.45
+      }
+    },
+    "02-inland": {
+      "seed": 21,
+      "prompt": "A highly detailed painterly matte painting, visible oil brushwork, cinematic documentary keyframe, tall vertical composition divided in three bands. TOP BAND: pale misty dawn sky with a small flock of distant white egrets flying to the right. MIDDLE BAND, exactly at the centre of the picture: a wild family of female Sri Lankan elephants and one small baby elephant, all walking to the right in single file, every head on the right side and every tail on the left side, side view, seen from a distance, small in the landscape, dark grey silhouettes with golden amber rim light, short bare mouths, small rounded ears, high domed foreheads. Behind them blue mist, dense dry evergreen forest and one huge rounded granite rock hill on the right. BOTTOM BAND, the entire lower half of the picture: empty dark grassland in deep shadow, almost black at the bottom edge, with dark blades of tall grass. Slate-blue mist, warm amber dawn light, volumetric atmosphere, quiet and calm.",
+      "heal": [
+        {
+          "points": [
+            [
+              227,
+              856
+            ],
+            [
+              236,
+              865
+            ],
+            [
+              251,
+              870
+            ]
+          ],
+          "width": 7
+        },
+        {
+          "points": [
+            [
+              410,
+              863
+            ],
+            [
+              420,
+              873
+            ],
+            [
+              432,
+              876
+            ]
+          ],
+          "width": 7
+        },
+        {
+          "points": [
+            [
+              569,
+              872
+            ],
+            [
+              577,
+              880
+            ],
+            [
+              590,
+              884
+            ]
+          ],
+          "width": 7
+        },
+        {
+          "points": [
+            [
+              706,
+              886
+            ],
+            [
+              714,
+              892
+            ],
+            [
+              726,
+              893
+            ]
+          ],
+          "width": 7
+        }
+      ],
+      "repaint": [
+        {
+          "box": [
+            0,
+            432,
+            768,
+            352
+          ],
+          "shape": [
+            [
+              0,
+              455
+            ],
+            [
+              425,
+              455
+            ],
+            [
+              440,
+              520
+            ],
+            [
+              560,
+              520
+            ],
+            [
+              768,
+              540
+            ],
+            [
+              768,
+              700
+            ],
+            [
+              0,
+              700
+            ]
+          ],
+          "seed": 4,
+          "strength": 0.85,
+          "prompt": "A highly detailed painterly matte painting, visible oil brushwork. A misty tropical dry evergreen forest in Sri Lanka at dawn: low broad-leaved trees with wide, dense, rounded, dome-shaped green crowns side by side, like banyan and tamarind trees, dark slate-blue silhouettes fading into thick blue-grey mist below. Behind them a pale hazy hill on the left and a huge rounded granite rock on the right. Soft dawn light, volumetric mist."
+        }
+      ],
+      "planes": {
+        "sky": 0,
+        "birds": "birds",
+        "forest": 0.02,
+        "herd": 0.19,
+        "near": 0.6
+      },
+      "birdsAbove": 0.285,
+      "subject": {
+        "plane": "herd",
+        "foot": 0.688,
+        "scale": 0.72,
+        "dark": 56
+      },
+      "shift": {
+        "forest": [
+          0,
+          -130
+        ],
+        "herd": [
+          -34,
+          -350
+        ],
+        "near": [
+          0,
+          -350
+        ]
+      },
+      "tint": {
+        "sky": {
+          "until": 0.42,
+          "bgr": [
+            0.8,
+            0.6,
+            0.48
+          ]
+        }
+      },
+      "haze": {
+        "forest": {
+          "amount": 0.68,
+          "bgr": [
+            90,
+            76,
+            62
+          ]
+        }
+      }
+    },
+    "05-ridge": {
+      "seed": 5,
+      "prompt": "A highly detailed painterly matte painting, visible oil brushwork, cinematic documentary keyframe. Golden dawn seen from a high rocky ridge in Yala National Park, Sri Lanka. In the middle left a great weathered rounded granite rock ledge with one small gnarled windswept tree on it, dark against the light with golden amber rim light. Far below and beyond, an endless green-blue jungle canopy under drifting mist, with isolated rounded granite hills rising out of the fog like islands, and a thin calm line of sea on the far horizon. The low sun breaks through soft clouds and sends long warm shafts of light across the mist. At the very bottom, dark foreground rock and dry grass in shadow. Quiet, emotional, awe-inspiring, slate-blue shadows and golden amber light, tall vertical composition, dark quiet lower third.",
+      "planes": {
+        "sky": 0,
+        "canopy": 0.05,
+        "ridge": 0.18,
+        "near": 0.6
+      },
+      "calm": [
+        [
+          195,
+          620,
+          140,
+          520
+        ]
+      ],
+      "horizon": 0.446,
+      "matte": {
+        "plane": "ridge",
+        "above": 0.438,
+        "light": 112
+      },
+      "shift": {
+        "ridge": [
+          140,
+          0
+        ]
+      }
+    },
+    "shorts": {
+      "seed": 3,
+      "prompt": "A dramatic highly detailed painterly movie poster painting, visible oil brushwork. One huge wild Sri Lankan Asian elephant, tuskless, small rounded ears, high domed forehead, standing in side view facing left on dark wet sand, whole body visible in the lower middle of the picture, head raised and alert, dark body with intense golden amber rim light. Behind it across the full width a colossal dark slate-blue tsunami wall of water rises far taller than the elephant, with glowing translucent teal water and white spray along its crest, lit by a blazing amber dawn low on the horizon. Above the wave the upper third of the picture is plain dark storm cloud. Extremely high contrast, bold simple shapes, instantly readable at small size, tall vertical composition.",
+      "clone": [
+        {
+          "shape": [
+            [
+              425,
+              1010
+            ],
+            [
+              434,
+              1010
+            ],
+            [
+              436,
+              1075
+            ],
+            [
+              440,
+              1130
+            ],
+            [
+              438,
+              1166
+            ],
+            [
+              415,
+              1166
+            ],
+            [
+              405,
+              1150
+            ],
+            [
+              404,
+              1110
+            ],
+            [
+              406,
+              1070
+            ],
+            [
+              409,
+              1040
+            ],
+            [
+              417,
+              1018
+            ]
+          ],
+          "mirrorAt": 434
+        },
+        {
+          "shape": [
+            [
+              470,
+              1333
+            ],
+            [
+              600,
+              1333
+            ],
+            [
+              600,
+              1360
+            ],
+            [
+              470,
+              1360
+            ]
+          ],
+          "from": [
+            0,
+            -29
+          ]
+        }
+      ]
+    },
+    "tiktok": {
+      "seed": 4,
+      "prompt": "A dramatic highly detailed painterly movie poster painting, visible oil brushwork. Close portrait of the head of a wild Sri Lankan Asian elephant, tuskless, small rounded ear, high domed forehead, wrinkled grey skin, facing left in three-quarter view, placed left of centre in the middle of the picture, its wise glowing amber eye clearly visible, golden amber rim light along the forehead and trunk. Behind it at the left a towering dark slate-blue tsunami wave with glowing teal water and spray. The upper third of the picture is plain dark storm cloud. The right side and the bottom dissolve into dark blue mist. Extremely high contrast, bold simple shapes, instantly readable at small size, tall vertical composition."
+    }
+  }
+}

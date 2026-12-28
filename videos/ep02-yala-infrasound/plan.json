@@ -1,0 +1,82 @@
+{
+  "slug": "ep02-yala-infrasound",
+  "title": "යාල සහ සුනාමිය",
+  "voice": {
+    "provider": "gemini",
+    "name": "Charon",
+    "style": "Native Sri Lankan Sinhala (si-LK) male documentary narrator from Colombo. Deep, calm, resonant, authoritative Netflix-documentary voice. Authentic Sri Lankan Sinhala pronunciation of rounded vowels, prenasalized consonants (ඬ, ඳ, ඟ), and soft natural spoken cadence (~135–140 wpm). Strictly ZERO Tamil, Hindi, or South-Indian accent drift. Steady, clear vocal projection (no whispering), with natural dramatic pauses between sentences.",
+    "takes": "per-scene",
+    "file": "voice.wav"
+  },
+  "music": { "file": "music.wav", "preset": "melancholic-cello", "gainDb": -18 },
+  "captionFont": "gemunu-700",
+  "captionMaxWords": 3,
+  "thumbnail": { "title": "සතුන් බේරුණේ කොහොමද?", "scene": "02-inland", "art": { "shorts": "shorts", "tiktok": "tiktok" } },
+  "deliver": { "video": "ep02-yala-infrasound.mp4", "shorts": "ep02-yala-thumb-yt.png", "tiktok": "ep02-yala-thumb-tiktok.png" },
+  "scenes": [
+    {
+      "id": "01-shore",
+      "engine": "parallax",
+      "sentences": [1, 2],
+      "camera": { "from": { "x": -40, "y": 30, "zoom": 1.03 }, "to": { "x": 45, "y": -25, "zoom": 1.16 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "swell", "depth": 0.28, "travel": { "x": 0, "y": -22 }, "swell": 5 },
+        { "art": "coast", "depth": 0.45 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.5,
+      "mistTone": "cool",
+      "dust": 0.4,
+      "sfx": [{ "sound": "ocean-swell", "gainDb": -17 }, { "sound": "dawn-breeze", "gainDb": -26 }]
+    },
+    {
+      "id": "02-inland",
+      "engine": "parallax",
+      "sentences": [3, 4],
+      "camera": { "from": { "x": 45, "y": 20, "zoom": 1.03 }, "to": { "x": -45, "y": -15, "zoom": 1.14 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "birds", "depth": 0.2, "travel": { "x": 70, "y": -24 } },
+        { "art": "forest", "depth": 0.4 },
+        { "art": "herd", "depth": 0.65, "travel": { "x": 26, "y": 0 } },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.6,
+      "mistTone": "cool",
+      "dust": 0.5,
+      "sfx": [{ "sound": "dawn-breeze", "gainDb": -18 }, { "sound": "ocean-swell", "gainDb": -28 }]
+    },
+    {
+      "id": "03-infrasound",
+      "engine": "three",
+      "purpose": "particle-glass-science",
+      "model": "infrasound-rings",
+      "sentences": [5],
+      "sfx": [{ "sound": "infrasound-hum", "gainDb": -16 }]
+    },
+    {
+      "id": "04-seismic",
+      "engine": "three",
+      "purpose": "particle-glass-science",
+      "model": "seismic-strata",
+      "sentences": [6, 7],
+      "sfx": [{ "sound": "earth-rumble", "gainDb": -16 }, { "sound": "infrasound-hum", "gainDb": -22 }]
+    },
+    {
+      "id": "05-ridge",
+      "engine": "parallax",
+      "sentences": [8, 9],
+      "camera": { "from": { "x": 0, "y": 55, "zoom": 1.15 }, "to": { "x": 25, "y": -35, "zoom": 1.03 } },
+      "layers": [
+        { "art": "sky", "depth": 0.05 },
+        { "art": "canopy", "depth": 0.3 },
+        { "art": "ridge", "depth": 0.65 },
+        { "art": "near", "depth": 1 }
+      ],
+      "mist": 0.6,
+      "dust": 0.5,
+      "sfx": [{ "sound": "dawn-breeze", "gainDb": -18 }]
+    }
+  ]
+}

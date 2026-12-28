@@ -54,3 +54,18 @@ test('script parsing keeps text exact and refuses digits', () => {
   assert.deepEqual(parseScript('# note\n\nශ්‍රී  ලංකාව\n'), ['ශ්‍රී ලංකාව']);
   assert.throws(() => parseScript('1909 දී'), /spoken words/);
 });
+
+const science = { id: 'two', engine: 'three', purpose: 'particle-glass-science', model: 'infrasound-rings', sentences: [2, 3] };
+test('science models need no shot, and only the sluice may have one', () => {
+  assert.equal(parsePlan({ ...good(), scenes: [good().scenes[0], science] }).scenes[1]!.id, 'two');
+  rejects((p) => (p.scenes[1] = { ...science, shot: 'inlet' }), /shot/);
+  rejects((p) => delete p.scenes[1]!.shot, /shot/);
+  rejects((p) => (p.scenes[1] = { ...science, purpose: 'mechanical-cutaway' }), /does not match the purpose/);
+});
+test("a plane's own movement counts towards the edge check", () => {
+  const move = (extra: object) => (p: ReturnType<typeof good>) => (p.scenes[0]!.layers = [{ art: 'sky', depth: 0 }, { art: 'near', depth: 1, ...extra }]);
+  rejects(move({ travel: { x: -260, y: 0 } }), /edge of layer "near"/);
+  assert.ok(spareMargin(still, 1, { travel: { x: 0, y: 0 }, swell: 30 }) <= spareMargin(still, 1));
+});
+test('delivered files are plain names in out/', () =>
+  rejects((p) => ((p as Record<string, unknown>).deliver = { video: '../x.mp4', shorts: 'a.png', tiktok: 'b.png' }), /deliver/));

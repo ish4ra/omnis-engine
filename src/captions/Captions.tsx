@@ -10,7 +10,7 @@ const WIDTH = safe.tiktok.clearArea.w - LEFT - GUTTER;
 /** Captions run larger than the type test, which used the brand sizes as they are. */
 const SCALE = 1.34;
 
-export function Captions({ chunks, font }: { chunks: Chunk[]; font: string }) {
+export function Captions({ chunks, font, oneLine }: { chunks: Chunk[]; font: string; oneLine: boolean }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -19,11 +19,12 @@ export function Captions({ chunks, font }: { chunks: Chunk[]; font: string }) {
 
   const f = fontById(font);
   let size = f.sizePx * SCALE;
-  // A single very long word is made to fit; Sinhala words are never broken.
+  // Text that is too wide is made to fit; Sinhala words are never broken.
+  const pieces = oneLine ? [chunk.words.map((w) => w.text).join(' ')] : chunk.words.map((w) => w.text);
   const widest = Math.max(
-    ...chunk.words.map((w) => measureText({ text: w.text, fontFamily: f.family, fontWeight: f.weight, fontSize: size, validateFontIsLoaded: true }).width),
+    ...pieces.map((text) => measureText({ text, fontFamily: f.family, fontWeight: f.weight, fontSize: size, validateFontIsLoaded: true }).width),
   );
-  if (widest > WIDTH) size *= WIDTH / widest;
+  if (widest > WIDTH) size *= (WIDTH / widest) * 0.995;
 
   const active = chunk.words.findLastIndex((w) => t >= w.start);
   const enter = interpolate(t - chunk.start, [0, 0.12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
@@ -37,6 +38,7 @@ export function Captions({ chunks, font }: { chunks: Chunk[]; font: string }) {
         fontFamily: `'${f.family}'`,
         fontWeight: f.weight,
         fontSize: size,
+        whiteSpace: oneLine ? 'nowrap' : undefined,
         lineHeight: f.lineHeight,
         letterSpacing: captionStyle.letterSpacing,
         color: captionStyle.fill,

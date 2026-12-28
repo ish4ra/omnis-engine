@@ -2,7 +2,7 @@
 
 Studio repository for **OMNIS** ("everything"): cinematic documentaries in natural spoken Sinhala, on any subject. History, science, psychology, engineering, crime, culture, survival and human stories.
 
-**Status: Phase 2.** The brand is final and the video engine works. The first pilot, `videos/bisokotuwa`, is finished and approved.
+**Status: Phase 2.** The brand is final and the video engine works. The pilot, `videos/bisokotuwa`, is approved. Episode 2 is `videos/ep02-yala-infrasound`.
 
 | Where | What |
 |---|---|

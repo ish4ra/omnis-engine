@@ -1,6 +1,6 @@
 import { AbsoluteFill, Easing, Img, interpolate, random, staticFile, useCurrentFrame } from 'remotion';
 import type { ParallaxSceneSpec } from '../../plan/schema.ts';
-import { FRAME, mix, OVERSCAN, planeTransform } from './camera.ts';
+import { FRAME, mix, OVERSCAN, ownMotion, planeTransform } from './camera.ts';
 
 export type ArtFiles = Record<string, string>;
 
@@ -14,6 +14,8 @@ export function ParallaxScene({ scene, frames, art }: { scene: ParallaxSceneSpec
     <AbsoluteFill style={{ backgroundColor: '#000', overflow: 'hidden' }}>
       {scene.layers.map((layer, i) => {
         const { x, y, scale } = planeTransform(pose, layer.depth);
+        // Same easing as the camera, so the edge check covers both together.
+        const own = ownMotion(layer, t, frame);
         const file = art[`${scene.id}/${layer.art}`];
         if (!file) throw new Error(`No artwork for ${scene.id}/${layer.art}`);
         return (
@@ -26,10 +28,10 @@ export function ParallaxScene({ scene, frames, art }: { scene: ParallaxSceneSpec
                 top: -FRAME.height * OVERSCAN,
                 width: FRAME.width * (1 + 2 * OVERSCAN),
                 height: FRAME.height * (1 + 2 * OVERSCAN),
-                transform: `translate(${x}px, ${y}px) scale(${scale})`,
+                transform: `translate(${x + own.x}px, ${y + own.y}px) scale(${scale})`,
               }}
             />
-            {i === mistAfter && <Mist amount={scene.mist} seed={scene.id} />}
+            {i === mistAfter && <Mist amount={scene.mist} tone={scene.mistTone} seed={scene.id} />}
           </AbsoluteFill>
         );
       })}
@@ -39,7 +41,9 @@ export function ParallaxScene({ scene, frames, art }: { scene: ParallaxSceneSpec
   );
 }
 
-function Mist({ amount, seed }: { amount: number; seed: string }) {
+const MIST = { warm: '226,222,208', cool: '176,194,212' };
+
+function Mist({ amount, tone, seed }: { amount: number; tone: keyof typeof MIST; seed: string }) {
   const frame = useCurrentFrame();
   return (
     <>
@@ -56,7 +60,7 @@ function Mist({ amount, seed }: { amount: number; seed: string }) {
               height: 420,
               opacity: amount * 0.42,
               transform: `translateX(${drift}px)`,
-              background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(226,222,208,.62), rgba(226,222,208,.22) 45%, transparent)',
+              background: `radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${MIST[tone]},.62), rgba(${MIST[tone]},.22) 45%, transparent)`,
             }}
           />
         );

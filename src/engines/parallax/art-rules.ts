@@ -23,7 +23,7 @@ export function planeFaults(f: PlaneFacts, farthest: boolean, loose = false): st
     if (f.solid < 0.999) faults.push('it is the farthest plane, so it must be fully opaque');
     return faults;
   }
-  if (f.clear > 0.995) faults.push('it is empty');
+  if (f.clear > 0.9999) faults.push('it is empty');
   else if (f.clear < 0.03) faults.push('it has no transparent background, so it would hide the planes behind it');
   else if (!loose)
     for (const [side, gap] of Object.entries(f.gap))

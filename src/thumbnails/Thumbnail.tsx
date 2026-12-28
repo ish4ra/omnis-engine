@@ -19,14 +19,19 @@ export function Thumbnail({ plan, art, platform }: ThumbnailProps) {
   const ready = useFonts([font, fontById('noto-800')]);
   const scene = plan.scenes.find((s) => s.id === plan.thumbnail.scene)!;
   const t = TITLE[platform];
+  const painting = plan.thumbnail.art && art[`thumbnail/${plan.thumbnail.art[platform]}`];
   if (!ready) return null;
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
-      <Freeze frame={86}>
-        <AbsoluteFill style={{ transform: 'translateY(210px) scale(1.24)' }}>
-          <SceneView scene={scene} frames={100} art={art} labels={false} />
-        </AbsoluteFill>
-      </Freeze>
+      {painting ? (
+        <Img src={staticFile(painting)} style={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'cover' }} />
+      ) : (
+        <Freeze frame={86}>
+          <AbsoluteFill style={{ transform: 'translateY(210px) scale(1.24)' }}>
+            <SceneView scene={scene} frames={100} art={art} labels={false} />
+          </AbsoluteFill>
+        </Freeze>
+      )}
       <AbsoluteFill style={{ background: 'linear-gradient(rgba(6,8,12,.92), rgba(6,8,12,.5) 30%, transparent 46%)' }} />
       <Img src={staticFile('omnis-mark.svg')} style={{ position: 'absolute', left: t.left, top: t.top - 130, height: 100 }} />
       <div

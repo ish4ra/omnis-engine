@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { align } from '../src/captions/align.ts';
 import { chunk } from '../src/captions/chunk.ts';
 import { clusters, spokenLength } from '../src/captions/clusters.ts';
-import { findSilences, prepareVoice } from '../scripts/audio.ts';
+import { findSilences, joinTakes, prepareVoice, probe, trimTake } from '../scripts/audio.ts';
 import { toneTrack, type ToneOptions } from '../scripts/tone.ts';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'omnis-'));
@@ -103,6 +103,32 @@ test('a prepared voice keeps its pauses', () => {
     const real = truth.words.find((w) => w.sentence === i)!.start - shift;
     assert.ok(Math.abs(got.sentences[i]!.start - real) < 0.15, `sentence ${i + 1}: ${got.sentences[i]!.start} vs ${real}`);
   });
+});
+
+test('a plan can keep captions to 2-3 words, and no word is ever left alone', () => {
+  const long = [...script, 'වචන පහක් තියෙන කෙටි වාක්‍යයක්.', 'අන්තර්ජාතිකකරණයවූ ඉන්ෆ්‍රාසවුන්ඩ් සංඛ්‍යාතයකින්.'];
+  const groups = chunk(run('three', {}, undefined, long).got.words, 3);
+  for (const c of groups) assert.ok(c.words.length === 2 || c.words.length === 3, c.words.map((w) => w.text).join(' '));
+});
+
+test('scenes recorded as separate takes start exactly where they were joined', () => {
+  const files = [[script[0]!, script[1]!], [script[2]!], [script[3]!]].map((lines, i) => {
+    const file = path.join(dir, `take${i}.wav`);
+    toneTrack(lines, file, { lead: 0.9, tail: 0.7, pace: () => 0.14 + i * 0.03 });
+    trimTake(file, file, -38);
+    return file;
+  });
+  const joined = path.join(dir, 'joined.wav');
+  const starts = joinTakes(files, joined, 0.75);
+  const prepared = path.join(dir, 'joined-prepared.wav');
+  prepareVoice(joined, prepared, -38);
+  const silences = findSilences(prepared, -38);
+  const shift = silences[0]!.end;
+  const got = align({ sentences: script, silences, duration: probe(prepared).duration, anchors: { '3': starts[1]! + shift, '4': starts[2]! + shift } });
+  for (const [sentence, take] of [[2, 1], [3, 2]] as const) {
+    assert.ok(Math.abs(got.sentences[sentence]!.start - (starts[take]! + shift)) < 0.02);
+    assert.ok(silences.some((s) => Math.abs(s.end - got.sentences[sentence]!.start) < 0.05), 'speech really starts there');
+  }
 });
 
 test('caption groups hold 2-4 words and never cross a sentence', () => {

@@ -21,7 +21,8 @@ export type Project = {
   music: string | null;
 };
 
-export function loadProject(slug: string): Project {
+/** Voice and music can be made before the artwork exists, so those tools pass needArt = false. */
+export function loadProject(slug: string, needArt = true): Project {
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`"${slug}" is not a valid video name.`);
   const dir = path.join(ROOT, 'videos', slug);
   if (!existsSync(path.join(dir, 'plan.json'))) throw new Error(`No plan at videos/${slug}/plan.json`);
@@ -36,17 +37,15 @@ export function loadProject(slug: string): Project {
 
   const art: Record<string, string> = {};
   const placeholders: string[] = [];
-  for (const scene of plan.scenes) {
-    if (scene.engine !== 'parallax') continue;
-    for (const { art: name } of scene.layers) {
-      const key = `${scene.id}/${name}`;
-      const base = path.join(dir, 'art', scene.id, name);
-      if (existsSync(`${base}.webp`)) art[key] = `${base}.webp`;
-      else if (existsSync(`${base}.placeholder.webp`)) {
-        art[key] = `${base}.placeholder.webp`;
-        placeholders.push(key);
-      } else throw new Error(`Missing artwork: videos/${slug}/art/${key}.webp`);
-    }
+  const wanted = plan.scenes.flatMap((s) => (s.engine === 'parallax' ? s.layers.map((l) => `${s.id}/${l.art}`) : []));
+  if (plan.thumbnail.art) wanted.push(`thumbnail/${plan.thumbnail.art.shorts}`, `thumbnail/${plan.thumbnail.art.tiktok}`);
+  for (const key of wanted) {
+    const base = path.join(dir, 'art', key);
+    if (existsSync(`${base}.webp`)) art[key] = `${base}.webp`;
+    else if (existsSync(`${base}.placeholder.webp`)) {
+      art[key] = `${base}.placeholder.webp`;
+      placeholders.push(key);
+    } else if (needArt) throw new Error(`Missing artwork: videos/${slug}/art/${key}.webp`);
   }
   return {
     dir,

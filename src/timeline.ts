@@ -21,6 +21,6 @@ export function buildTimeline(plan: Plan, a: Alignment, duration: number): Timel
   return {
     frames,
     scenes: starts.map((from, i) => ({ from, frames: (starts[i + 1] ?? frames) - from + (i < starts.length - 1 ? FADE : 0) })),
-    chunks: chunk(a.words),
+    chunks: chunk(a.words, plan.captionMaxWords),
   };
 }

@@ -9,15 +9,34 @@ const pose = z.strictObject({ x: z.number(), y: z.number(), zoom: z.number().min
 const sentences = z.array(z.int().positive()).min(1);
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
+/** Atmosphere under the voice, made in code. gainDb is measured from the voice, like the music. */
+export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble'] as const;
+const sfx = z.array(z.strictObject({ sound: z.enum(SOUNDS), gainDb: z.number().max(0).default(-22) })).default([]);
+/** Instrumental beds that scripts/compose.ts knows how to order. */
+export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss'] as const;
+
 const parallaxScene = z.strictObject({
   id,
   engine: z.literal('parallax'),
   sentences,
   camera: z.strictObject({ from: pose, to: pose }),
   /** Far to near. art names a file in videos/<slug>/art/<scene id>/. */
-  layers: z.array(z.strictObject({ art: id, depth: z.number().min(0).max(1) })).min(2),
+  layers: z
+    .array(
+      z.strictObject({
+        art: id,
+        depth: z.number().min(0).max(1),
+        /** Pixels this plane drifts by itself over the scene: birds, a walking herd. */
+        travel: z.strictObject({ x: z.number(), y: z.number() }).default({ x: 0, y: 0 }),
+        /** Pixels this plane slowly rises and falls: the sea. */
+        swell: z.number().min(0).max(40).default(0),
+      }),
+    )
+    .min(2),
   mist: z.number().min(0).max(1).default(0.4),
+  mistTone: z.enum(['warm', 'cool']).default('warm'),
   dust: z.number().min(0).max(1).default(0.4),
+  sfx,
 });
 
 const threeScene = z.strictObject({
@@ -27,10 +46,14 @@ const threeScene = z.strictObject({
   purpose: z.enum(['particle-glass-science', 'mechanical-cutaway'], {
     error: '3D scenes must be "particle-glass-science" or "mechanical-cutaway". Paint anything else with the parallax engine.',
   }),
-  model: z.enum(['sluice-cutaway']),
-  shot: z.enum(['inlet', 'outlet']),
+  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata']),
+  /** Only the sluice has separate shots. */
+  shot: z.enum(['inlet', 'outlet']).optional(),
   sentences,
+  sfx,
 });
+
+const outName = (ext: string) => z.string().regex(new RegExp(`^[a-z0-9-]+\\.${ext}$`));
 
 export const planSchema = z
   .strictObject({
@@ -41,17 +64,24 @@ export const planSchema = z
       /** AI voices only: which voice speaks, and how. ElevenLabs takes a voice id and ignores style. */
       name: z.string().min(1).optional(),
       style: z.string().min(1).optional(),
+      /** One request for the whole script, or one per scene. Per scene gives exact scene starts. */
+      takes: z.enum(['one', 'per-scene']).default('one'),
       file: z.string().default('voice.wav'),
       /** Anything quieter than this counts as a pause. */
       silenceDb: z.number().min(-70).max(-15).default(-38),
       anchors: z.record(z.string().regex(/^[1-9]\d*$/), z.number().nonnegative()).default({}),
     }),
     music: z
-      .strictObject({ file: z.string(), gainDb: z.number().max(0).default(-18) })
+      .strictObject({ file: z.string(), preset: z.enum(MUSIC_PRESETS).optional(), gainDb: z.number().max(0).default(-18) })
       .refine((m) => !BANNED_MUSIC.test(m.file), { error: 'The "ticking-doomsday" track is banned.' })
       .nullable(),
     captionFont: z.enum(CAPTION_FONTS).default('gemunu-800'),
-    thumbnail: z.strictObject({ title: z.string().min(1), scene: id }),
+    /** Most words shown at once. Never fewer than two, unless the sentence is one word. */
+    captionMaxWords: z.int().min(2).max(4).default(4),
+    /** art names a painting for each platform in art/thumbnail/. Without it, the scene is used. */
+    thumbnail: z.strictObject({ title: z.string().min(1), scene: id, art: z.strictObject({ shorts: id, tiktok: id }).optional() }),
+    /** Extra copies of the finished files, by name, directly in out/. */
+    deliver: z.strictObject({ video: outName('mp4'), shorts: outName('png'), tiktok: outName('png') }).optional(),
     scenes: z.array(z.discriminatedUnion('engine', [parallaxScene, threeScene])).min(1),
   })
   .superRefine((plan, ctx) => {
@@ -65,9 +95,14 @@ export const planSchema = z
     if (!plan.scenes.some((s) => s.id === plan.thumbnail.scene))
       ctx.addIssue({ code: 'custom', path: ['thumbnail', 'scene'], message: `No scene is called "${plan.thumbnail.scene}".` });
     plan.scenes.forEach((s, i) => {
-      if (s.engine !== 'parallax') return;
+      if (s.engine === 'three') {
+        const sluice = s.model === 'sluice-cutaway';
+        if (sluice !== (s.shot !== undefined)) ctx.addIssue({ code: 'custom', path: ['scenes', i, 'shot'], message: 'The sluice needs a shot, and no other model has one.' });
+        if (sluice !== (s.purpose === 'mechanical-cutaway')) ctx.addIssue({ code: 'custom', path: ['scenes', i, 'purpose'], message: `"${s.model}" does not match the purpose "${s.purpose}".` });
+        return;
+      }
       s.layers.forEach((l) => {
-        const spare = spareMargin(s.camera, l.depth);
+        const spare = spareMargin(s.camera, l.depth, l);
         if (spare < 0)
           ctx.addIssue({
             code: 'custom',

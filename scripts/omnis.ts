@@ -1,7 +1,7 @@
 // OMNIS command line. Run "npm run omnis" for help.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -14,6 +14,8 @@ import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
 import type { VideoProps } from '../src/Video.tsx';
 import { findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
 import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
+import { effectsTrack } from './sfx.ts';
+import { readSceneStarts } from './speak.ts';
 import { toneTrack } from './tone.ts';
 
 const HELP = `Usage: npm run omnis -- <command> <video>
@@ -22,7 +24,7 @@ const HELP = `Usage: npm run omnis -- <command> <video>
   draft   <video>                      Watchable draft with a tone in place of the voice
   render  <video> --provider <name>    Final video and both thumbnails. <name> must match the plan's voice
   thumbs  <video>                      Both thumbnails only
-  stills  <video> --at 2.5,14          Draft frames at these seconds, for inspection`;
+  stills  <video> --at 2.5,14          Frames at these seconds, for inspection. Uses the real voice once there is one`;
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -113,9 +115,17 @@ async function checkCaptionLayout(serveUrl: string, props: VideoProps) {
 }
 
 // ---------- timing ----------
-function timed(p: Project, voice: string, silenceDb: number): Timeline {
+function timed(p: Project, voice: string, silenceDb: number, sceneStarts: Record<string, number> | null = null): Timeline {
   const { duration } = probe(voice);
-  const a = align({ sentences: p.sentences, silences: findSilences(voice, silenceDb), duration, anchors: p.plan.voice.anchors });
+  const silences = findSilences(voice, silenceDb);
+  const anchors = { ...p.plan.voice.anchors };
+  if (sceneStarts) {
+    // Scenes recorded as separate takes start at known times. The lead-in added
+    // by prepareVoice moves them all by the length of the first silence.
+    const shift = silences.find((s) => s.start < 0.05)?.end ?? 0;
+    p.plan.scenes.forEach((s, i) => i && (anchors[String(s.sentences[0])] ??= sceneStarts[s.id]! + shift));
+  }
+  const a = align({ sentences: p.sentences, silences, duration, anchors });
   a.warnings.forEach((w) => console.warn(`WARNING  ${w}`));
   const timeline = buildTimeline(p.plan, a, duration);
   if (timeline.chunks.flatMap((c) => c.words.map((w) => w.text)).join(' ') !== p.sentences.join(' '))
@@ -130,6 +140,32 @@ function draftProps(p: Project): VideoProps {
   const timeline = timed(p, tone, -38);
   const { art, audio } = stage(p, tone);
   return { plan: p.plan, timeline, art, audio, draft: true, captions: true };
+}
+
+/** Voice, timing and full sound mix for the finished video. */
+function finalProps(p: Project): VideoProps {
+  const { silenceDb } = p.plan.voice;
+  const voice = path.join(p.out, 'voice.wav');
+  const mixed = path.join(p.out, 'mix.wav');
+  prepareVoice(p.voice, voice, silenceDb);
+  const timeline = timed(p, voice, silenceDb, readSceneStarts(p.voice));
+  const music = p.music && existsSync(p.music) ? p.music : null;
+  if (music && probe(music).duration < probe(voice).duration)
+    console.warn(`WARNING  The music lasts ${probe(music).duration.toFixed(1)}s and the video ${probe(voice).duration.toFixed(1)}s, so it will repeat. Check the join by ear.`);
+  const effects = path.join(p.out, 'effects.wav');
+  mix(voice, music ? { file: music, gainDb: p.plan.music!.gainDb } : null, mixed, effectsTrack(p.plan, timeline, effects) ? effects : null);
+  const { art, audio } = stage(p, mixed);
+  return { plan: p.plan, timeline, art, audio, draft: false, captions: true };
+}
+
+/** Extra copies under the names the plan asks for, directly in out/. */
+function deliver(p: Project, files: (keyof NonNullable<Project['plan']['deliver']>)[]) {
+  const from = { video: `${p.plan.slug}.mp4`, shorts: 'thumbnail-shorts.png', tiktok: 'thumbnail-tiktok.png' };
+  for (const f of p.plan.deliver ? files : []) {
+    const to = path.join(ROOT, 'out', p.plan.deliver![f]);
+    copyFileSync(path.join(p.out, from[f]), to);
+    console.log(`wrote ${path.relative(ROOT, to)}`);
+  }
 }
 
 // ---------- commands ----------
@@ -152,7 +188,7 @@ async function main() {
     await renderThumbnails(serveUrl, p, props.art, 'draft-');
     console.log(`wrote ${path.relative(ROOT, output)} (${(props.timeline.frames / FPS).toFixed(1)}s)`);
   } else if (command === 'stills') {
-    const props = draftProps(p);
+    const props = existsSync(p.voice) ? finalProps(p) : draftProps(p);
     const serveUrl = await makeBundle(p);
     const composition = await selectComposition({ serveUrl, id: 'video', inputProps: props, ...engine });
     await Promise.all(
@@ -163,6 +199,7 @@ async function main() {
   } else if (command === 'thumbs') {
     const { art } = stage(p, null);
     await renderThumbnails(await makeBundle(p), p, art, p.placeholders.length ? 'draft-' : '');
+    if (!p.placeholders.length) deliver(p, ['shorts', 'tiktok']);
   } else if (command === 'render') {
     const { provider } = p.plan.voice;
     if (values.provider !== provider) throw new Error(`This plan's voice is "${provider}". Confirm it with --provider ${provider}`);
@@ -170,23 +207,15 @@ async function main() {
       throw new Error(`No voice at ${path.relative(ROOT, p.voice)}. ${provider === 'external' ? 'Add the recording there.' : `Make it with: npm run speak -- ${slug}`}`);
     if (p.music && !existsSync(p.music)) throw new Error(`Music file not found: ${path.relative(ROOT, p.music)}`);
     if (p.placeholders.length) throw new Error(`These layers are still placeholders: ${p.placeholders.join(', ')}`);
-    const voice = path.join(p.out, 'voice.wav');
-    const mixed = path.join(p.out, 'mix.wav');
-    prepareVoice(p.voice, voice, p.plan.voice.silenceDb);
-    const timeline = timed(p, voice, p.plan.voice.silenceDb);
-    const [voiceLength, musicLength] = [voice, p.music].map((f) => (f ? probe(f).duration : Infinity)) as [number, number];
-    if (musicLength < voiceLength)
-      console.warn(`WARNING  The music lasts ${musicLength.toFixed(1)}s and the video ${voiceLength.toFixed(1)}s, so it will repeat. Check the join by ear.`);
-    mix(voice, p.music ? { file: p.music, gainDb: p.plan.music!.gainDb } : null, mixed);
-    const { art, audio } = stage(p, mixed);
-    const props: VideoProps = { plan: p.plan, timeline, art, audio, draft: false, captions: true };
+    const props = finalProps(p);
     const serveUrl = await makeBundle(p);
     await checkCaptionLayout(serveUrl, props);
     const output = path.join(p.out, `${slug}.mp4`);
     await renderVideo(serveUrl, props, output);
-    await renderThumbnails(serveUrl, p, art);
-    checkMaster(output, timeline.frames / FPS);
+    await renderThumbnails(serveUrl, p, props.art);
+    checkMaster(output, props.timeline.frames / FPS);
     console.log(`wrote ${path.relative(ROOT, output)}`);
+    deliver(p, ['video', 'shorts', 'tiktok']);
   } else throw new Error(`Unknown command "${command}".\n\n${HELP}`);
 }
 

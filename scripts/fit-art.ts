@@ -15,7 +15,8 @@ export async function installPlane(page: Page, slug: string, key: string, image:
   const [sceneId, plane] = key.split('/');
   const scene = plan.scenes.find((s) => s.id === sceneId);
   const index = scene?.engine === 'parallax' ? scene.layers.findIndex((l) => l.art === plane) : -1;
-  if (index < 0) throw new Error(`The plan has no painted plane "${key}".`);
+  const thumbnail = sceneId === 'thumbnail' && Object.values(plan.thumbnail.art ?? {}).includes(plane!);
+  if (index < 0 && !thumbnail) throw new Error(`The plan has no painted plane "${key}".`);
   const { facts, webp } = await page.evaluate(
     async ({ data, W, H }) => {
       const img = new Image();
@@ -45,7 +46,7 @@ export async function installPlane(page: Page, slug: string, key: string, image:
     },
     { data: image.toString('base64'), W: PLANE.width, H: PLANE.height },
   );
-  const faults = planeFaults(facts satisfies PlaneFacts, index === 0, loose);
+  const faults = planeFaults(facts satisfies PlaneFacts, thumbnail || index === 0, loose);
   if (faults.length) throw new Error(`${key} was not accepted: ${faults.join('; ')}.`);
   const base = path.join(dir, 'art', key);
   mkdirSync(path.dirname(base), { recursive: true });

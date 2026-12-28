@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built, first pilot finished.** The pilot (`videos/bisokotuwa`) is finished and approved. Particle and glass science scenes are specified but not built yet.
+> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects.
 
 ## Using it
 
@@ -8,14 +8,15 @@
 |---|---|
 | `npm run omnis -- check <video>` | Validates the plan, script, fonts and artwork |
 | `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
-| `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take |
-| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence |
+| `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take, `--only <scene>` retakes one scene |
+| `npm run speak -- <video> --sample <voice> --scene <scene> --out <file>` | One scene in another voice, to compare |
+| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence. A plan may name a `preset`: `melancholic-cello` or `deep-ocean-abyss` |
 | `npm run omnis -- render <video> --provider <name>` | Final 1080x1920 video and both thumbnails |
 | `npm run omnis -- thumbs <video>` | Both thumbnails only |
-| `npm run omnis -- stills <video> --at 2.5,14` | Draft frames at those seconds |
+| `npm run omnis -- stills <video> --at 2.5,14` | Frames at those seconds: with the real voice once there is one, otherwise as a draft |
 | `npm test` and `npm run typecheck` | Engine tests and type checks |
 
-Results go to `out/<video>/`, which is not committed.
+Results go to `out/<video>/`, which is not committed. A plan's `deliver` names copies to place directly in `out/`.
 
 ## A video is one folder
 
@@ -31,6 +32,8 @@ videos/<video>/
 The pilot's artwork is painted in code, in a flat painted style: `npm run paint` repaints it exactly. A plane saved as `name.placeholder.webp` works in drafts, but a final render refuses it.
 
 To use other artwork, run `npm run art -- <video> <scene>/<plane> <image>`. It fits the image to size, checks it, saves it as WebP and removes the placeholder.
+
+`scripts/local-art/` paints detailed keyframes on the processor with an open model and cuts them into planes, with no API key. Prompts, seeds and cuts are kept in `videos/<slug>/art-prompts.json`. See its [README](../scripts/local-art/README.md).
 
 ## Pipeline
 
@@ -65,6 +68,7 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 - Each scene is a stack of painted planes: background, midground, subject, foreground, atmosphere.
 - A virtual camera moves slowly, and each plane shifts in proportion to its depth.
 - Planes are painted 15% past every edge (1404x2496). The plan is refused if a camera move would still expose an edge.
+- A plane may also move by itself: `travel` drifts it across the scene (birds, a herd) and `swell` lifts it slowly (the sea). The edge check includes both.
 - Motion is driven by the Remotion frame number, never by wall-clock time, so renders repeat exactly.
 
 ## 2. Voice: human or AI, always declared
@@ -77,7 +81,8 @@ The studio began as human voice only. The owner later chose to allow AI Sinhala 
 | `gemini` | Google `gemini-3.8-flash-tts` | `name`, optional `style`, and `GEMINI_API_KEY` |
 | `elevenlabs` | ElevenLabs `eleven_v4` | `name` (a voice id), and `ELEVENLABS_API_KEY` |
 
-- An AI voice is sent the approved script word for word, in one take.
+- An AI voice is sent the approved script word for word: in one take, or in one per scene with `"takes": "per-scene"`.
+- Per-scene takes all use the same voice and style. They are levelled, trimmed and joined with a fixed pause, so every scene's start is known exactly.
 - `--provider` must repeat what the plan says, so a video never gets a different kind of voice by accident.
 - There is no fallback. If the voice file is missing, the build stops.
 - Listen to every AI take in full. The timing checks notice skipped or repeated sentences, not mispronounced words.
@@ -92,7 +97,8 @@ The studio began as human voice only. The owner later chose to allow AI Sinhala 
 3. Measure length in **written letters**, not code points. `ක්‍රි` is one letter made of five code points. JavaScript's own `Intl.Segmenter` wrongly splits it in two, so `src/captions/clusters.ts` rejoins it.
 4. Keep zero-width joiners (U+200D) intact at every step. Removing one breaks රකාරාංශය and යංසය.
 5. Each video may set `captionFont` to any font id in `brand/brand-config.json`. If it sets none, the default is `gemunu-800`.
-6. Highlight whole words only. Never split a word into separately styled letters.
+6. Groups hold 2-4 words, or 2-3 with `"captionMaxWords": 3`. The 2-3 setting also keeps every group on one line, so no word is left alone below another. A word is only alone if it is the whole sentence.
+7. Highlight whole words only. Never split a word into separately styled letters.
 
 **Known risk: drift.** Proportional timing assumes a steady pace, and people pause. So `src/captions/align.ts` times each sentence separately:
 
@@ -111,10 +117,13 @@ Every video ships two 1080x1920 thumbnails, because the platforms cover differen
 | YouTube Shorts | Title and subject clear of the lower overlay area |
 | TikTok | Title and subject clear of the right 22% and bottom 28% |
 
+By default both show a scene from the video. `thumbnail.art` gives each platform its own painting from `art/thumbnail/`.
+
 ## 5. Sound
 
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
 - Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
+- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`. They are made in code, levelled against the voice, and blended across scene changes.
 - A track shorter than the video repeats, with a warning to check the join by ear.
 - The mix is brought to -14 LUFS with one fixed gain and a peak limiter, so pauses stay quiet. A final whose peaks pass -1 dB is refused.
 

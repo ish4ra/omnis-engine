@@ -1,11 +1,13 @@
 // Composes a quiet instrumental bed in code: slow string-like chords, a soft
 // low hand drum and a few distant notes. No samples, so there is no licence.
+// A plan may name a music preset instead: see cello.ts.
 // npm run compose -- <video> [--seconds 60] [--replace]
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { bed } from './cello.ts';
 import { loadProject, ROOT } from './project.ts';
+import { writeStereo } from './sfx.ts';
 
 const RATE = 48000;
 const CHORD = 8; // seconds each chord lasts
@@ -92,16 +94,14 @@ function main() {
   if (!positionals[0]) throw new Error('Usage: npm run compose -- <video> [--seconds 60] [--replace]');
   const seconds = Number(values.seconds);
   if (!(seconds >= 10 && seconds <= 600)) throw new Error('--seconds must be between 10 and 600');
-  const file = path.join(loadProject(positionals[0]).dir, 'media', 'music.wav');
+  const p = loadProject(positionals[0], false);
+  const preset = p.plan.music?.preset;
+  const file = path.join(p.dir, 'media', 'music.wav');
   const shown = path.relative(ROOT, file);
   if (existsSync(file) && !values.replace) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
   mkdirSync(path.dirname(file), { recursive: true });
-  const [left, right] = compose(seconds) as [Float32Array, Float32Array];
-  const both = new Float32Array(left.length * 2);
-  left.forEach((v, i) => ((both[i * 2] = v), (both[i * 2 + 1] = right[i]!)));
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', 'pipe:0', '-af', 'highpass=f=45', '-c:a', 'pcm_s16le', file], { input: Buffer.from(both.buffer), maxBuffer: 1 << 28 });
-  if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.error?.message ?? String(r.stderr)}`);
-  console.log(`wrote ${shown} (${seconds}s)`);
+  writeStereo(file, preset ? bed(preset, seconds) : (compose(seconds) as [Float32Array, Float32Array]), `highpass=f=${preset ? 32 : 45}`);
+  console.log(`wrote ${shown} (${seconds}s${preset ? `, ${preset}` : ''})`);
 }
 
 if (process.argv[1] === import.meta.filename)

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AbsoluteFill, Html5Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame } from 'remotion';
 import { fontById, palette, safe } from './brand.ts';
 import { Captions } from './captions/Captions.tsx';
+import { oneLine } from './captions/chunk.ts';
 import type { ArtFiles } from './engines/parallax/ParallaxScene.tsx';
 import { useFonts } from './fonts.ts';
 import type { Plan } from './plan/schema.ts';
@@ -13,7 +14,8 @@ export type VideoProps = {
   timeline: Timeline;
   art: ArtFiles;
   audio: string | null;
-  draft: boolean;
+  /** Shows the DRAFT tag. Only the draft commands turn it on. */
+  draft?: boolean;
   /** Turned off only by the layout checks. */
   captions: boolean;
 };
@@ -26,7 +28,7 @@ function FadeIn({ skip, children }: { skip: boolean; children: ReactNode }) {
   return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
 }
 
-export function Video({ plan, timeline, art, audio, draft, captions }: VideoProps) {
+export function Video({ plan, timeline, art, audio, draft = false, captions }: VideoProps) {
   const frame = useCurrentFrame();
   const ready = useFonts([fontById(plan.captionFont), labelFont]);
   if (!ready) return null;
@@ -45,9 +47,9 @@ export function Video({ plan, timeline, art, audio, draft, captions }: VideoProp
       })}
       <Img
         src={staticFile('omnis-watermark.svg')}
-        style={{ position: 'absolute', left: watermark.x, top: watermark.y, height: watermark.height, filter: 'drop-shadow(0 1px 8px rgba(0,0,0,.45))' }}
+        style={{ position: 'absolute', left: watermark.x, top: watermark.y, height: watermark.iconHeight, filter: 'drop-shadow(0 0 3px rgba(0,0,0,.35))' }}
       />
-      {captions && <Captions chunks={timeline.chunks} font={plan.captionFont} />}
+      {captions && <Captions chunks={timeline.chunks} font={plan.captionFont} oneLine={oneLine(plan.captionMaxWords)} />}
       {draft && (
         <div style={{ position: 'absolute', left: 60, top: 1560, padding: '8px 22px', border: `3px solid ${palette.accent}`, color: palette.accent, background: 'rgba(8,10,14,.6)', font: '700 34px/1.2 sans-serif' }}>DRAFT</div>
       )}

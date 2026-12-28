@@ -1,11 +1,13 @@
 // Reads a video's script aloud with the AI voice named in its plan.
-// npm run speak -- <video> [--replace]
+// npm run speak -- <video> [--replace] [--only <scene>]
+// npm run speak -- <video> --sample <voice> --scene <scene> --out <file.wav>
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Plan } from '../src/plan/schema.ts';
-import { probe } from './audio.ts';
+import { spokenLength } from '../src/captions/clusters.ts';
+import { joinTakes, probe, trimTake } from './audio.ts';
 import { loadProject, ROOT } from './project.ts';
 
 type Voice = Plan['voice'];
@@ -51,25 +53,80 @@ export async function speak(voice: Voice, sentences: string[], key: string, send
   return Buffer.from(audio, 'base64');
 }
 
-async function main() {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { replace: { type: 'boolean' } } });
-  if (!positionals[0]) throw new Error('Usage: npm run speak -- <video> [--replace]');
-  const p = loadProject(positionals[0]);
-  const shown = path.relative(ROOT, p.voice);
-  if (existsSync(p.voice) && !values.replace) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
-  const variable = p.plan.voice.provider === 'gemini' ? 'GEMINI_API_KEY' : 'ELEVENLABS_API_KEY';
-  // A proxy may add the ElevenLabs key itself, so only a missing Gemini key is fatal here.
-  const key = process.env[variable] ?? '';
-  if (!key && p.plan.voice.provider === 'gemini') throw new Error(`Set ${variable} first.`);
-  const sound = await speak(p.plan.voice, p.sentences, key || 'none');
+/** Silence between scenes when each scene is its own take. */
+const SCENE_GAP = 0.75;
 
-  mkdirSync(path.dirname(p.voice), { recursive: true });
-  const raw = `${p.voice}.part`;
+function saveSound(sound: Buffer, file: string) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const raw = `${file}.part`;
   writeFileSync(raw, sound);
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-i', raw, '-c:a', 'pcm_s16le', p.voice], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-i', raw, '-c:a', 'pcm_s16le', file], { encoding: 'utf8' });
   rmSync(raw, { force: true });
   if (r.status !== 0) throw new Error(`The reply was not usable audio: ${r.error?.message ?? r.stderr}`);
-  console.log(`wrote ${shown} (${probe(p.voice).duration.toFixed(1)}s, ${p.plan.voice.provider} ${p.plan.voice.name}). Listen to all of it before rendering.`);
+}
+
+async function main() {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { replace: { type: 'boolean' }, only: { type: 'string' }, sample: { type: 'string' }, scene: { type: 'string' }, out: { type: 'string' } },
+  });
+  if (!positionals[0]) throw new Error('Usage: npm run speak -- <video> [--replace] [--only <scene>] | --sample <voice> --scene <scene> --out <file.wav>');
+  const p = loadProject(positionals[0], false);
+  const { voice } = p.plan;
+  const shown = path.relative(ROOT, p.voice);
+  const variable = voice.provider === 'gemini' ? 'GEMINI_API_KEY' : 'ELEVENLABS_API_KEY';
+  // A proxy may add the ElevenLabs key itself, so only a missing Gemini key is fatal here.
+  const key = process.env[variable] ?? '';
+  if (!key && voice.provider === 'gemini') throw new Error(`Set ${variable} first.`);
+  const scene = (id: string) => {
+    const s = p.plan.scenes.find((x) => x.id === id);
+    if (!s) throw new Error(`No scene is called "${id}".`);
+    return { id, lines: s.sentences.map((n) => p.sentences[n - 1]!) };
+  };
+
+  if (values.sample) {
+    if (!values.scene || !values.out) throw new Error('A sample needs --scene and --out.');
+    const file = path.resolve(ROOT, values.out);
+    saveSound(await speak({ ...voice, name: values.sample }, scene(values.scene).lines, key || 'none'), file);
+    trimTake(file, file, voice.silenceDb);
+    return void console.log(`wrote ${path.relative(ROOT, file)} (${probe(file).duration.toFixed(1)}s, ${values.sample})`);
+  }
+
+  if (existsSync(p.voice) && !values.replace && !values.only) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
+  if (voice.takes === 'one') saveSound(await speak(voice, p.sentences, key || 'none'), p.voice);
+  else {
+    // Every request carries the same voice and style, so the takes match.
+    const takes = p.plan.scenes.map((s) => ({ ...scene(s.id), file: path.join(p.dir, 'media/takes', `${s.id}.wav`) }));
+    if (values.only) scene(values.only);
+    await Promise.all(
+      takes
+        .filter((t) => (values.only ? t.id === values.only : true))
+        .map(async (t) => {
+          const raw = t.file.replace(/\.wav$/, '.raw.wav');
+          saveSound(await speak(voice, t.lines, key || 'none'), raw);
+          trimTake(raw, t.file, voice.silenceDb);
+        }),
+    );
+    const starts = joinTakes(takes.map((t) => t.file), p.voice, SCENE_GAP);
+    const { duration } = probe(p.voice);
+    writeFileSync(sceneTimes(p.voice), JSON.stringify({ duration, starts: Object.fromEntries(takes.map((t, i) => [t.id, starts[i]])) }, null, 1));
+    takes.forEach((t) => {
+      const d = probe(t.file).duration;
+      const letters = t.lines.reduce((n, l) => n + spokenLength(l), 0);
+      console.log(`  ${t.id.padEnd(16)} ${d.toFixed(2)}s  ${(letters / d).toFixed(1)} letters/s`);
+    });
+  }
+  console.log(`wrote ${shown} (${probe(p.voice).duration.toFixed(1)}s, ${voice.provider} ${voice.name}). Listen to all of it before rendering.`);
+}
+
+const sceneTimes = (voiceFile: string) => voiceFile.replace(/\.wav$/, '.scenes.json');
+
+/** Exact second each scene starts in a per-scene voice file, or null if it was not made that way. */
+export function readSceneStarts(voiceFile: string): Record<string, number> | null {
+  if (!existsSync(sceneTimes(voiceFile))) return null;
+  const { duration, starts } = JSON.parse(readFileSync(sceneTimes(voiceFile), 'utf8')) as { duration: number; starts: Record<string, number> };
+  // A voice file replaced by hand no longer matches the old times.
+  return Math.abs(duration - probe(voiceFile).duration) < 0.02 ? starts : null;
 }
 
 if (process.argv[1] === import.meta.filename)

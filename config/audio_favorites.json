@@ -1,0 +1,162 @@
+{
+  "source_episode": "ep02-yala-infrasound",
+  "saved": "2026-12-28",
+  "voice": {
+    "provider": "gemini",
+    "model": "gemini-3.8-flash-tts",
+    "voice_name": "Charon",
+    "language": "si-LK",
+    "api": {
+      "version": "v1beta",
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/interactions",
+      "key_variable": "GEMINI_API_KEY"
+    },
+    "style_annotation_type": "speech_metadata",
+    "style_prompt": "Native Sri Lankan Sinhala (si-LK) male documentary narrator from Colombo. Deep, calm, resonant, authoritative Netflix-documentary voice. Authentic Sri Lankan Sinhala pronunciation of rounded vowels, prenasalized consonants (ඬ, ඳ, ඟ), and soft natural spoken cadence (~135–140 wpm). Strictly ZERO Tamil, Hindi, or South-Indian accent drift. Steady, clear vocal projection (no whispering), with natural dramatic pauses between sentences.",
+    "pace": {
+      "requested_wpm": [
+        135,
+        140
+      ],
+      "measured_wpm_while_speaking": 122,
+      "measured_wpm_whole_video": 107
+    },
+    "takes": {
+      "mode": "per-scene",
+      "between_sentences": "blank line in the request text",
+      "gap_between_scenes_s": 0.75
+    },
+    "mastering": {
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "loudness_lufs": -16,
+      "limiter": {
+        "true_peak_db": -2,
+        "attack_ms": 5,
+        "release_ms": 60,
+        "oversampled_hz": 192000
+      },
+      "pause_threshold_db": -38,
+      "take_trim_threshold_db": -50,
+      "take_fade_in_ms": 10,
+      "take_fade_out_ms": 30,
+      "lead_in_s": 0.4,
+      "tail_s": 1.2,
+      "eq": null,
+      "compression": null
+    },
+    "code": [
+      "scripts/speak.ts",
+      "scripts/audio.ts"
+    ],
+    "owner_accent_check": "pending"
+  },
+  "music": {
+    "preset": "melancholic-cello",
+    "generator": "bed('melancholic-cello', seconds)",
+    "file": "scripts/cello.ts",
+    "command_file": "scripts/compose.ts",
+    "origin": "Synthesised in code: no samples and no outside licence. The same length always gives the same track.",
+    "seed": 23,
+    "key": "D minor",
+    "tuning": "A3 = 220 Hz",
+    "chords": [
+      "Dm",
+      "Bb",
+      "Gm",
+      "A"
+    ],
+    "seconds_per_chord": 8,
+    "loop_seconds": 32,
+    "bpm": null,
+    "tempo": "Free time, no beat and no percussion",
+    "melody": [
+      "D3",
+      "F3",
+      "E3",
+      "C3",
+      "A2",
+      "D3",
+      "G3",
+      "F3"
+    ],
+    "instruments": [
+      "solo bowed cello line",
+      "three bowed harmony voices, one low and two higher",
+      "low sine pad on D1, A1 and D2",
+      "large dark hall reverb"
+    ],
+    "output": {
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "highpass_hz": 32,
+      "fade_in_s": 2,
+      "fade_out_s": 3,
+      "seconds_used": 76
+    },
+    "mix": {
+      "gain_db_from_voice": -18,
+      "level_before_ducking_lufs": -34,
+      "ducking": {
+        "threshold": 0.03,
+        "threshold_db": -30.5,
+        "ratio": 6,
+        "attack_ms": 40,
+        "release_ms": 450
+      },
+      "final_loudness_lufs": -14,
+      "final_true_peak_limit_db": -1.5
+    }
+  },
+  "rotation_policy": {
+    "summary": "These favourites are proven quality benchmarks, not defaults.",
+    "rules": [
+      "DO NOT use the same voice in two consecutive episodes.",
+      "DO NOT use the same background music preset in two consecutive episodes.",
+      "Actively test and rotate other Sri Lankan Sinhala voice profiles and other cinema music presets across upcoming videos.",
+      "NEVER use ticking-doomsday.",
+      "The owner approves each new voice by ear before it is used."
+    ],
+    "purpose": "Keep the channel fresh and varied, and avoid the repetitive content that YouTube Partner Program reviews look for.",
+    "enforcement": "Written rule. The engine does not block a repeat, so check the history before writing a plan and add each new episode to it.",
+    "banned_music": [
+      "ticking-doomsday"
+    ],
+    "history": [
+      {
+        "episode": "bisokotuwa",
+        "voice": "Charon",
+        "music": "default bed"
+      },
+      {
+        "episode": "ep02-yala-infrasound",
+        "voice": "Charon",
+        "music": "melancholic-cello"
+      }
+    ],
+    "next_episode_must_not_use": {
+      "voice": "Charon",
+      "music": "melancholic-cello"
+    },
+    "candidates": {
+      "voices": [
+        {
+          "name": "Orus",
+          "status": "one sample made, not yet approved"
+        }
+      ],
+      "music": [
+        {
+          "name": "deep-ocean-abyss",
+          "file": "scripts/cello.ts"
+        },
+        {
+          "name": "default bed",
+          "file": "scripts/compose.ts",
+          "note": "compose(seconds); leave music.preset out of the plan"
+        }
+      ]
+    }
+  }
+}

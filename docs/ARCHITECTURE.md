@@ -121,6 +121,7 @@ By default both show a scene from the video. `thumbnail.art` gives each platform
 
 ## 5. Sound
 
+- Never use the same voice or music preset in two consecutive episodes. See the rotation rule in [AUDIO_FAVORITES.md](AUDIO_FAVORITES.md).
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
 - Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
 - Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`. They are made in code, levelled against the voice, and blended across scene changes.

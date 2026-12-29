@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects.
+> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects. Episode 4 (`videos/ep04-viper-venom-blood`) is the first made entirely in 3D.
 
 ## Using it
 
@@ -10,7 +10,7 @@
 | `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
 | `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take, `--only <scene>` retakes one scene |
 | `npm run speak -- <video> --sample <voice> --scene <scene> --out <file>` | One scene in another voice, to compare |
-| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence. A plan may name a `preset`: `melancholic-cello` or `deep-ocean-abyss` |
+| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence. A plan may name a `preset`: `melancholic-cello`, `deep-ocean-abyss` or `minimal-heartbeat-pad` |
 | `npm run omnis -- render <video> --provider <name>` | Final 1080x1920 video and both thumbnails |
 | `npm run omnis -- thumbs <video>` | Both thumbnails only |
 | `npm run omnis -- stills <video> --at 2.5,14` | Frames at those seconds: with the real voice once there is one, otherwise as a draft |
@@ -61,7 +61,17 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 | Real landmarks, heritage sites, nature, animals, people | Painterly 2.5D parallax |
 | Anything else | Painterly 2.5D parallax |
 
-**3D is the exception.** If a subject is a real place or a living thing, it is never modelled in Three.js.
+**3D is the exception.** If a subject is a real place or a living thing, it is never modelled in Three.js. The owner made one exception for episode 4: microscopic and medical anatomy (blood, vessels, proteins, organs, and the fangs that reach them) is 3D.
+
+### Bloodstream engine
+
+`src/engines/three/blood/` holds the scenes `blood-artery`, `blood-fangs`, `blood-enzyme`, `blood-fibrin` and `blood-organs`.
+
+- Each scene is a `World`: it is built once, then `update(frame, frames)` places everything for that frame. Nothing is simulated step by step, because Remotion draws frames out of order.
+- `organic.ts` is the one wet material, `vessel.ts` the artery wall, `cells.ts` the red cells and `implicit.ts` the sculpting tool for proteins, clot and organs.
+- `Cinema.tsx` films every world: focus blur, bloom, light shafts, vignette and a filmic colour curve.
+- Red cells use the measured biconcave shape. Never replace them with spheres.
+- No transmission materials or shadow maps: there is no GPU, and a 1080x1920 frame must stay near a second.
 
 ### Painterly 2.5D engine
 
@@ -117,14 +127,14 @@ Every video ships two 1080x1920 thumbnails, because the platforms cover differen
 | YouTube Shorts | Title and subject clear of the lower overlay area |
 | TikTok | Title and subject clear of the right 22% and bottom 28% |
 
-By default both show a scene from the video. `thumbnail.art` gives each platform its own painting from `art/thumbnail/`.
+By default both show a scene from the video. `thumbnail.art` gives each platform its own painting from `art/thumbnail/`, `thumbnail.at` picks the moment of the scene (0 to 1), and `thumbnail.watermark` shows the faint corner watermark instead of the large mark.
 
 ## 5. Sound
 
 - Never use the same voice or music preset in two consecutive episodes. See the rotation rule in [AUDIO_FAVORITES.md](AUDIO_FAVORITES.md).
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
 - Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
-- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`. They are made in code, levelled against the voice, and blended across scene changes.
+- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`, `arterial-flow`, `hydraulic-hiss`, `enzyme-pulse`, `fibrin-tension`. An effect tied to one moment also takes `from` (share of the scene) and `length` (seconds). They are made in code, levelled against the voice, and blended across scene changes.
 - A track shorter than the video repeats, with a warning to check the join by ear.
 - The mix is brought to -14 LUFS with one fixed gain and a peak limiter, so pauses stay quiet. A final whose peaks pass -1 dB is refused.
 

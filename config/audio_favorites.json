@@ -133,11 +133,17 @@
         "episode": "ep02-yala-infrasound",
         "voice": "Charon",
         "music": "melancholic-cello"
+      },
+      {
+        "episode": "ep03",
+        "voice": "Charon",
+        "music": "deep-ocean-abyss",
+        "note": "Reported by the owner. The episode is not in this repository."
       }
     ],
     "next_episode_must_not_use": {
       "voice": "Charon",
-      "music": "melancholic-cello"
+      "music": "deep-ocean-abyss"
     },
     "candidates": {
       "voices": [
@@ -150,6 +156,10 @@
         {
           "name": "deep-ocean-abyss",
           "file": "scripts/cello.ts"
+        },
+        {
+          "name": "minimal-heartbeat-pad",
+          "file": "scripts/heartbeat.ts"
         },
         {
           "name": "default bed",

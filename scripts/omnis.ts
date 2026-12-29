@@ -40,7 +40,8 @@ function findBrowser(): string | null {
   return file && existsSync(file) ? file : null; // null: Remotion downloads its own
 }
 // Software WebGL: slower than a GPU, but identical on every machine.
-const engine = { browserExecutable: findBrowser(), chromiumOptions: { gl: 'swangle' as const }, logLevel: 'error' as const };
+// The bloodstream scenes take a while to appear when several tabs start at once.
+const engine = { browserExecutable: findBrowser(), chromiumOptions: { gl: 'swangle' as const }, logLevel: 'error' as const, timeoutInMilliseconds: 180_000 };
 const makeBundle = (p: Project) => bundle({ entryPoint: path.join(ROOT, 'src/index.ts'), publicDir: publicDir(p) });
 
 /** Drafts are 720x1280 so they render in a fraction of the time. */

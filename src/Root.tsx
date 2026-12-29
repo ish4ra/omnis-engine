@@ -1,5 +1,5 @@
-import { Composition, Still } from 'remotion';
-import { Thumbnail, type ThumbnailProps } from './thumbnails/Thumbnail.tsx';
+import { Composition } from 'remotion';
+import { HELD, Thumbnail, type ThumbnailProps } from './thumbnails/Thumbnail.tsx';
 import { FPS } from './timeline.ts';
 import { Video, type VideoProps } from './Video.tsx';
 
@@ -19,7 +19,17 @@ export function Root() {
         defaultProps={empty as VideoProps}
         calculateMetadata={({ props }) => ({ durationInFrames: props.timeline?.frames ?? 1 })}
       />
-      <Still id="thumbnail" component={Thumbnail} width={1080} height={1920} defaultProps={empty as ThumbnailProps} />
+      <Composition
+        id="thumbnail"
+        component={Thumbnail}
+        width={1080}
+        height={1920}
+        fps={FPS}
+        durationInFrames={1}
+        defaultProps={empty as ThumbnailProps}
+        // Remotion never freezes past the end, so a chosen moment needs that many frames to exist.
+        calculateMetadata={({ props }) => ({ durationInFrames: props.plan?.thumbnail.at === undefined ? 1 : HELD })}
+      />
     </>
   );
 }

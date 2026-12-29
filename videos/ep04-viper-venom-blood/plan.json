@@ -1,0 +1,23 @@
+{
+  "slug": "ep04-viper-venom-blood",
+  "title": "තිත් පොළඟාගේ විෂ සහ ලේ",
+  "voice": {
+    "provider": "gemini",
+    "name": "Fenrir",
+    "style": "Native Sri Lankan Sinhala (si-LK) male science-documentary narrator from Colombo. Crisp, vivid, curious explanatory delivery for a fast 3D science short: every sentence reveals something surprising, with a slight lift on the key word. Authentic Sri Lankan Sinhala pronunciation of rounded vowels, prenasalized consonants (ඬ, ඳ, ඟ) and geminates, in natural spoken Colombo Sinhala. Brisk, steady cadence (~142–145 wpm) with short, clean pauses at commas and sentence ends. Strictly ZERO Tamil, Hindi, or South-Indian accent drift. Clear forward vocal projection, confident and warm, never whispering, never shouting.",
+    "takes": "per-scene",
+    "file": "voice.wav"
+  },
+  "music": { "file": "music.wav", "preset": "minimal-heartbeat-pad", "gainDb": -18 },
+  "captionFont": "gemunu-700",
+  "captionMaxWords": 3,
+  "thumbnail": { "title": "ලේ ජෙලි වගේ වෙන්නේ ඇයි?", "scene": "04-fibrin", "at": 0.72, "watermark": true },
+  "deliver": { "video": "ep04-viper-venom-blood.mp4", "shorts": "ep04-viper-venom-thumb-yt.png", "tiktok": "ep04-viper-venom-thumb-tiktok.png" },
+  "scenes": [
+    { "id": "01-artery", "engine": "three", "purpose": "particle-glass-science", "model": "blood-artery", "sentences": [1], "sfx": [{ "sound": "arterial-flow", "gainDb": -15 }] },
+    { "id": "02-fangs", "engine": "three", "purpose": "particle-glass-science", "model": "blood-fangs", "sentences": [2], "sfx": [{ "sound": "arterial-flow", "gainDb": -21 }, { "sound": "hydraulic-hiss", "gainDb": -13, "from": 0.3, "length": 3 }] },
+    { "id": "03-enzyme", "engine": "three", "purpose": "particle-glass-science", "model": "blood-enzyme", "sentences": [3], "sfx": [{ "sound": "arterial-flow", "gainDb": -25 }, { "sound": "enzyme-pulse", "gainDb": -16 }] },
+    { "id": "04-fibrin", "engine": "three", "purpose": "particle-glass-science", "model": "blood-fibrin", "sentences": [4], "sfx": [{ "sound": "arterial-flow", "gainDb": -24 }, { "sound": "fibrin-tension", "gainDb": -18 }] },
+    { "id": "05-organs", "engine": "three", "purpose": "particle-glass-science", "model": "blood-organs", "sentences": [5, 6, 7], "sfx": [{ "sound": "arterial-flow", "gainDb": -22 }] }
+  ]
+}

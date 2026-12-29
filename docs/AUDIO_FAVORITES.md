@@ -17,10 +17,11 @@ Rotation keeps the channel fresh and avoids the repetitive content that YouTube 
 |---|---|---|
 | `bisokotuwa` | Charon | default bed |
 | `ep02-yala-infrasound` | Charon | `melancholic-cello` |
-| **Next** | **not Charon** | **not `melancholic-cello`** |
+| Episode 3 (not in this repository) | Charon | `deep-ocean-abyss` |
+| **Next** | **not Charon** | **not `deep-ocean-abyss`** |
 
 **Voice to test:** `Orus` (one sample made, not yet approved).
-**Music ready now:** `deep-ocean-abyss` (darker, no cello melody), or the default bed (leave `music.preset` out of the plan). To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/cello.ts`.
+**Music ready now:** `minimal-heartbeat-pad` (`scripts/heartbeat.ts`: a dark pad over a soft, slow pulse), or the default bed (leave `music.preset` out of the plan). To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/cello.ts`.
 
 ## Voice: Charon
 

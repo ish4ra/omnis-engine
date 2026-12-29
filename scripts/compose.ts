@@ -1,11 +1,12 @@
 // Composes a quiet instrumental bed in code: slow string-like chords, a soft
 // low hand drum and a few distant notes. No samples, so there is no licence.
-// A plan may name a music preset instead: see cello.ts.
+// A plan may name a music preset instead: see cello.ts and heartbeat.ts.
 // npm run compose -- <video> [--seconds 60] [--replace]
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { bed } from './cello.ts';
+import { heartbeatPad } from './heartbeat.ts';
 import { loadProject, ROOT } from './project.ts';
 import { writeStereo } from './sfx.ts';
 
@@ -100,7 +101,7 @@ function main() {
   const shown = path.relative(ROOT, file);
   if (existsSync(file) && !values.replace) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeStereo(file, preset ? bed(preset, seconds) : (compose(seconds) as [Float32Array, Float32Array]), `highpass=f=${preset ? 32 : 45}`);
+  writeStereo(file, preset === 'minimal-heartbeat-pad' ? heartbeatPad(seconds) : preset ? bed(preset, seconds) : (compose(seconds) as [Float32Array, Float32Array]), `highpass=f=${preset ? 32 : 45}`);
   console.log(`wrote ${shown} (${seconds}s${preset ? `, ${preset}` : ''})`);
 }
 

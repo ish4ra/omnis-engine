@@ -10,10 +10,20 @@ const sentences = z.array(z.int().positive()).min(1);
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
 /** Atmosphere under the voice, made in code. gainDb is measured from the voice, like the music. */
-export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble'] as const;
-const sfx = z.array(z.strictObject({ sound: z.enum(SOUNDS), gainDb: z.number().max(0).default(-22) })).default([]);
+export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble', 'arterial-flow', 'hydraulic-hiss', 'enzyme-pulse', 'fibrin-tension'] as const;
+const sfx = z
+  .array(
+    z.strictObject({
+      sound: z.enum(SOUNDS),
+      gainDb: z.number().max(0).default(-22),
+      /** For a sound tied to one moment: when it starts, as a share of the scene, and how many seconds it lasts. */
+      from: z.number().min(0).max(0.95).optional(),
+      length: z.number().min(0.3).max(20).optional(),
+    }),
+  )
+  .default([]);
 /** Instrumental beds that scripts/compose.ts knows how to order. */
-export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss'] as const;
+export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss', 'minimal-heartbeat-pad'] as const;
 
 const parallaxScene = z.strictObject({
   id,
@@ -39,6 +49,9 @@ const parallaxScene = z.strictObject({
   sfx,
 });
 
+/** Microscopic anatomy: the scenes of src/engines/three/blood/. */
+export const BLOOD_MODELS = ['blood-artery', 'blood-fangs', 'blood-enzyme', 'blood-fibrin', 'blood-organs'] as const;
+
 const threeScene = z.strictObject({
   id,
   engine: z.literal('three'),
@@ -46,7 +59,7 @@ const threeScene = z.strictObject({
   purpose: z.enum(['particle-glass-science', 'mechanical-cutaway'], {
     error: '3D scenes must be "particle-glass-science" or "mechanical-cutaway". Paint anything else with the parallax engine.',
   }),
-  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata']),
+  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata', ...BLOOD_MODELS]),
   /** Only the sluice has separate shots. */
   shot: z.enum(['inlet', 'outlet']).optional(),
   sentences,
@@ -79,7 +92,15 @@ export const planSchema = z
     /** Most words shown at once. Never fewer than two, unless the sentence is one word. */
     captionMaxWords: z.int().min(2).max(4).default(4),
     /** art names a painting for each platform in art/thumbnail/. Without it, the scene is used. */
-    thumbnail: z.strictObject({ title: z.string().min(1), scene: id, art: z.strictObject({ shorts: id, tiktok: id }).optional() }),
+    thumbnail: z.strictObject({
+      title: z.string().min(1),
+      scene: id,
+      art: z.strictObject({ shorts: id, tiktok: id }).optional(),
+      /** Which moment of the scene to show, 0 to 1. */
+      at: z.number().min(0).max(1).optional(),
+      /** Shows the faint corner watermark instead of the large mark above the title. */
+      watermark: z.boolean().default(false),
+    }),
     /** Extra copies of the finished files, by name, directly in out/. */
     deliver: z.strictObject({ video: outName('mp4'), shorts: outName('png'), tiktok: outName('png') }).optional(),
     scenes: z.array(z.discriminatedUnion('engine', [parallaxScene, threeScene])).min(1),

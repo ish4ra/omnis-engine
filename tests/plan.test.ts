@@ -69,3 +69,14 @@ test("a plane's own movement counts towards the edge check", () => {
 });
 test('delivered files are plain names in out/', () =>
   rejects((p) => ((p as Record<string, unknown>).deliver = { video: '../x.mp4', shorts: 'a.png', tiktok: 'b.png' }), /deliver/));
+test('blood scenes are glass-and-particle science, never a mechanical cutaway', () => {
+  const blood = { ...science, model: 'blood-fibrin' };
+  assert.equal(parsePlan({ ...good(), scenes: [good().scenes[0], blood] }).scenes[1]!.id, 'two');
+  rejects((p) => (p.scenes[1] = { ...blood, purpose: 'mechanical-cutaway' }), /does not match the purpose/);
+});
+test('an effect may be tied to one moment, and a thumbnail to one frame', () => {
+  const plan = parsePlan({ ...good(), thumbnail: { title: 'නම', scene: 'one', at: 0.7, watermark: true }, scenes: [good().scenes[0], { ...science, sfx: [{ sound: 'hydraulic-hiss', from: 0.3, length: 3 }] }] });
+  assert.deepEqual(plan.scenes[1]!.sfx, [{ sound: 'hydraulic-hiss', gainDb: -22, from: 0.3, length: 3 }]);
+  assert.equal(plan.thumbnail.at, 0.7);
+  rejects((p) => (p.scenes[1] = { ...science, sfx: [{ sound: 'hydraulic-hiss', from: 1.4 }] }), /sfx/);
+});

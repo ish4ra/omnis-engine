@@ -139,16 +139,26 @@
         "voice": "Charon",
         "music": "deep-ocean-abyss",
         "note": "Reported by the owner. The episode is not in this repository."
+      },
+      {
+        "episode": "ep04-viper-venom-blood",
+        "voice": "Fenrir",
+        "music": "minimal-heartbeat-pad",
+        "note": "The owner chose Fenrir from samples of Orus, Fenrir and Algenib."
       }
     ],
     "next_episode_must_not_use": {
-      "voice": "Charon",
-      "music": "deep-ocean-abyss"
+      "voice": "Fenrir",
+      "music": "minimal-heartbeat-pad"
     },
     "candidates": {
       "voices": [
         {
           "name": "Orus",
+          "status": "one sample made, not yet approved"
+        },
+        {
+          "name": "Algenib",
           "status": "one sample made, not yet approved"
         }
       ],

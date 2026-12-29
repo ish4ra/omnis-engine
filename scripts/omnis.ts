@@ -1,7 +1,7 @@
 // OMNIS command line. Run "npm run omnis" for help.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -12,7 +12,7 @@ import { align } from '../src/captions/align.ts';
 import { spokenLength } from '../src/captions/clusters.ts';
 import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
 import type { VideoProps } from '../src/Video.tsx';
-import { findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
+import { ffmpeg, findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
 import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
 import { effectsTrack } from './sfx.ts';
 import { readSceneStarts } from './speak.ts';
@@ -78,7 +78,13 @@ async function renderThumbnails(serveUrl: string, p: Project, art: Record<string
       const inputProps = { plan: p.plan, art, platform };
       const composition = await selectComposition({ serveUrl, id: 'thumbnail', inputProps, ...engine });
       const output = path.join(p.out, `${prefix}thumbnail-${platform}.png`);
-      await renderStill({ composition, serveUrl, inputProps, output, ...engine });
+      if (p.plan.thumbnail.model) {
+        // Fine 3D scales shimmer at one sample a pixel: draw at double size, then shrink.
+        const large = output.replace(/\.png$/, '-2x.png');
+        await renderStill({ composition, serveUrl, inputProps, output: large, scale: 2, ...engine });
+        ffmpeg(['-i', large, '-vf', 'scale=1080:1920:flags=lanczos', '-frames:v', '1', output]);
+        rmSync(large);
+      } else await renderStill({ composition, serveUrl, inputProps, output, ...engine });
       console.log(`wrote ${path.relative(ROOT, output)}`);
     }),
   );

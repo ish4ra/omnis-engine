@@ -11,7 +11,7 @@
   "music": { "file": "music.wav", "preset": "minimal-heartbeat-pad", "gainDb": -18 },
   "captionFont": "gemunu-700",
   "captionMaxWords": 3,
-  "thumbnail": { "title": "ලේ ජෙලි වගේ වෙන්නේ ඇයි?", "scene": "04-fibrin", "at": 0.72, "watermark": true },
+  "thumbnail": { "title": "ලේ ජෙලි වෙන විෂ!", "accent": "විෂ!", "scene": "02-fangs", "model": "viper-strike", "watermark": true },
   "deliver": { "video": "ep04-viper-venom-blood.mp4", "shorts": "ep04-viper-venom-thumb-yt.png", "tiktok": "ep04-viper-venom-thumb-tiktok.png" },
   "scenes": [
     { "id": "01-artery", "engine": "three", "purpose": "particle-glass-science", "model": "blood-artery", "sentences": [1], "sfx": [{ "sound": "arterial-flow", "gainDb": -15 }] },

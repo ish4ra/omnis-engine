@@ -80,3 +80,9 @@ test('an effect may be tied to one moment, and a thumbnail to one frame', () => 
   assert.equal(plan.thumbnail.at, 0.7);
   rejects((p) => (p.scenes[1] = { ...science, sfx: [{ sound: 'hydraulic-hiss', from: 1.4 }] }), /sfx/);
 });
+test('a thumbnail may have its own 3D picture, and its accent must end the title', () => {
+  const thumbnail = { title: 'ලේ ජෙලි වෙන විෂ!', accent: 'විෂ!', scene: 'one', model: 'viper-strike' };
+  assert.equal(parsePlan({ ...good(), thumbnail }).thumbnail.model, 'viper-strike');
+  assert.throws(() => parsePlan({ ...good(), thumbnail: { ...thumbnail, accent: 'ලේ' } }), /last words/);
+  assert.throws(() => parsePlan({ ...good(), thumbnail: { ...thumbnail, model: 'cobra' } }));
+});

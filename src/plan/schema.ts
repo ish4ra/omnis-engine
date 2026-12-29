@@ -23,6 +23,8 @@ const sfx = z
   )
   .default([]);
 /** Instrumental beds that scripts/compose.ts knows how to order. */
+/** Pictures made only for a thumbnail, drawn in 3D. */
+export const THUMBNAIL_MODELS = ['viper-strike'] as const;
 export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss', 'minimal-heartbeat-pad'] as const;
 
 const parallaxScene = z.strictObject({
@@ -100,6 +102,10 @@ export const planSchema = z
       at: z.number().min(0).max(1).optional(),
       /** Shows the faint corner watermark instead of the large mark above the title. */
       watermark: z.boolean().default(false),
+      /** A 3D picture of its own, in place of the scene. The title is then set larger. */
+      model: z.enum(THUMBNAIL_MODELS).optional(),
+      /** The words at the end of the title to set larger, in the highlight colour. */
+      accent: z.string().min(1).optional(),
     }),
     /** Extra copies of the finished files, by name, directly in out/. */
     deliver: z.strictObject({ video: outName('mp4'), shorts: outName('png'), tiktok: outName('png') }).optional(),
@@ -113,6 +119,8 @@ export const planSchema = z
       ctx.addIssue({ code: 'custom', path: ['scenes'], message: `Scenes must cover sentences 1, 2, 3... in order, once each. Found: ${order.join(', ')}` });
     if (new Set(plan.scenes.map((s) => s.id)).size !== plan.scenes.length)
       ctx.addIssue({ code: 'custom', path: ['scenes'], message: 'Two scenes share an id.' });
+    if (plan.thumbnail.accent && !plan.thumbnail.title.endsWith(plan.thumbnail.accent))
+      ctx.addIssue({ code: 'custom', path: ['thumbnail', 'accent'], message: 'The accent must be the last words of the title.' });
     if (!plan.scenes.some((s) => s.id === plan.thumbnail.scene))
       ctx.addIssue({ code: 'custom', path: ['thumbnail', 'scene'], message: `No scene is called "${plan.thumbnail.scene}".` });
     plan.scenes.forEach((s, i) => {

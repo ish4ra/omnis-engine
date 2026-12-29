@@ -129,6 +129,8 @@ Every video ships two 1080x1920 thumbnails, because the platforms cover differen
 
 By default both show a scene from the video. `thumbnail.art` gives each platform its own painting from `art/thumbnail/`, `thumbnail.at` picks the moment of the scene (0 to 1), and `thumbnail.watermark` shows the faint corner watermark instead of the large mark.
 
+`thumbnail.model` draws a 3D picture made only for the thumbnail (`viper-strike`, in `src/engines/three/blood/viper.ts`) and sets the title much larger. `thumbnail.accent` names the last words of the title, shown bigger in the highlight colour. Check every thumbnail at 120 px wide: that is how most people first see it.
+
 ## 5. Sound
 
 - Never use the same voice or music preset in two consecutive episodes. See the rotation rule in [AUDIO_FAVORITES.md](AUDIO_FAVORITES.md).

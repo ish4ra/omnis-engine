@@ -26,4 +26,6 @@ Sentence numbers match `script.si.txt`. Sentences 1-4 and 7 are the owner's word
 - Scene 4 shows one large clot, to make the net visible. In patients the clots are mostly tiny.
 - Scene 5 shows the net breaking up and cells leaking through a gap in the wall. It then marks a clot in each kidney artery. Real injury has several causes and happens in the kidney's smallest vessels.
 - The heart in scene 5 is shown only as the pump.
+- The thumbnail shows a Russell's viper modelled in code from its known markings: three rows of dark, pale-edged ovals and small keeled scales on the head. The fangs are drawn a little long, and real venom is pale yellow, not glowing green.
+- The thumbnail title says blood turns to jelly. That is what happens to blood mixed with this venom in a dish. In patients the clotting factors run out and bleeding is the usual danger, as the video goes on to say.
 - The sounds are invented. Nobody can hear venom or fibrin.

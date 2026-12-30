@@ -1,7 +1,7 @@
 // OMNIS command line. Run "npm run omnis" for help.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -14,6 +14,7 @@ import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
 import type { VideoProps } from '../src/Video.tsx';
 import { ffmpeg, findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
 import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
+import { engine } from './browser.ts';
 import { effectsTrack } from './sfx.ts';
 import { readSceneStarts } from './speak.ts';
 import { toneTrack } from './tone.ts';
@@ -33,15 +34,6 @@ const { positionals, values } = parseArgs({
 const [command, slug] = positionals;
 
 // ---------- rendering ----------
-function findBrowser(): string | null {
-  const dir = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  const shell = existsSync(dir) && readdirSync(dir).find((d) => d.startsWith('chromium_headless_shell-'));
-  const file = shell && path.join(dir, shell, 'chrome-headless-shell-linux64/chrome-headless-shell');
-  return file && existsSync(file) ? file : null; // null: Remotion downloads its own
-}
-// Software WebGL: slower than a GPU, but identical on every machine.
-// The bloodstream scenes take a while to appear when several tabs start at once.
-const engine = { browserExecutable: findBrowser(), chromiumOptions: { gl: 'swangle' as const }, logLevel: 'error' as const, timeoutInMilliseconds: 180_000 };
 const makeBundle = (p: Project) => bundle({ entryPoint: path.join(ROOT, 'src/index.ts'), publicDir: publicDir(p) });
 
 /** Drafts are 720x1280 so they render in a fraction of the time. */

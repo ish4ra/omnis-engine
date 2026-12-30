@@ -40,3 +40,9 @@ These are mostly secondary sources, read as pages or search extracts. The manusc
 - **Parachute:** the original drawing shows a man hanging from it. The film uses a small barrel as the load.
 - No human face appears in any scene. The figure in the circle has an empty ring for a head.
 - The sounds and music are made in code.
+
+## Thumbnail artwork
+The paintings appear only on the thumbnail, never in the video. The faces are not redrawn; only brightness and colour are adjusted.
+- `art/paintings/mona.jpg`: Leonardo da Vinci, *Mona Lisa*, from Wikimedia Commons, `File:Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg` (public domain).
+- `art/paintings/self.jpg`: Leonardo da Vinci, presumed self-portrait, from Wikimedia Commons, `File:Leonardo da Vinci - presumed self-portrait - WGA12798.jpg` (public domain).
+- The machines are drawn by this project. `node scripts/poster.ts ep05-davinci-cursed-genius abcd` builds the four designs.

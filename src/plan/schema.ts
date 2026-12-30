@@ -102,6 +102,8 @@ export const planSchema = z
       art: z.strictObject({ shorts: id, tiktok: id }).optional(),
       /** Which moment of the scene to show, 0 to 1. */
       at: z.number().min(0).max(1).optional(),
+      /** Prints the title as large as it fits, one word to a line, the last in amber. */
+      bigTitle: z.boolean().default(false),
       /** Shows the faint corner watermark instead of the large mark above the title. */
       watermark: z.boolean().default(false),
     }),

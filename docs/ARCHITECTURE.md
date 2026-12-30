@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects. Episode 4 (`videos/ep04-viper-venom-blood`) is the first made entirely in 3D.
+> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects. Episode 4 (`videos/ep04-viper-venom-blood`) is the first made entirely in 3D. Episode 5 (`videos/ep05-davinci-cursed-genius`) adds hard-surface machines.
 
 ## Using it
 
@@ -10,7 +10,7 @@
 | `npm run omnis -- draft <video>` | 720x1280 draft with a tone in place of the voice, marked DRAFT |
 | `npm run speak -- <video>` | Reads the script aloud with the plan's AI voice. `--replace` overwrites an earlier take, `--only <scene>` retakes one scene |
 | `npm run speak -- <video> --sample <voice> --scene <scene> --out <file>` | One scene in another voice, to compare |
-| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence. A plan may name a `preset`: `melancholic-cello`, `deep-ocean-abyss` or `minimal-heartbeat-pad` |
+| `npm run compose -- <video>` | Composes a quiet instrumental bed in code and saves it as `media/music.wav`, free of any licence. A plan may name a `preset`: `melancholic-cello`, `deep-ocean-abyss`, `minimal-heartbeat-pad` or `tragic-requiem` |
 | `npm run omnis -- render <video> --provider <name>` | Final 1080x1920 video and both thumbnails |
 | `npm run omnis -- thumbs <video>` | Both thumbnails only |
 | `npm run omnis -- stills <video> --at 2.5,14` | Frames at those seconds: with the real voice once there is one, otherwise as a draft |
@@ -71,7 +71,19 @@ Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and ca
 - `organic.ts` is the one wet material, `vessel.ts` the artery wall, `cells.ts` the red cells and `implicit.ts` the sculpting tool for proteins, clot and organs.
 - `Cinema.tsx` films every world: focus blur, bloom, light shafts, vignette and a filmic colour curve.
 - Red cells use the measured biconcave shape. Never replace them with spheres.
-- No transmission materials or shadow maps: there is no GPU, and a 1080x1920 frame must stay near a second.
+- No transmission materials or shadow maps in these scenes: there is no GPU, and a 1080x1920 frame must stay near a second.
+
+### Machine engine
+
+`src/engines/three/davinci/` holds the scenes `davinci-codex`, `davinci-screw`, `davinci-tank`, `davinci-knight`, `davinci-parachute` and `davinci-constellation`. They use the same `World` pattern and the same `Cinema.tsx`.
+
+- `materials.ts` makes every finish in code: bronze, brass, oak, iron, steel, linen, rope and glass, lit by a small studio to reflect.
+- Each machine has a `Phase`. `uDraw` inks its blueprint lines, `uFront` sweeps it from drawing to solid, and `uGone` turns it to dust.
+- `kit.ts` merges the parts of a machine by finish, so hundreds of parts cost a few draw calls. It also collects the edges that become the blueprint.
+- `gears.ts` cuts real teeth. Any two wheels with the same module mesh, and `meshTurn` gives the angle that puts a tooth in a gap.
+- Each machine is built by its own function (`tankModel`, `knightModel` and so on), so the last scene can use them all again.
+- These scenes switch on contact shadows (`lens.ao`) and one shadow map (`world.shadows`) in `Cinema.tsx`. Both are off elsewhere.
+- No portraits: never model the face of a real person.
 
 ### Painterly 2.5D engine
 
@@ -92,7 +104,7 @@ The studio began as human voice only. The owner later chose to allow AI Sinhala 
 | `elevenlabs` | ElevenLabs `eleven_v4` | `name` (a voice id), and `ELEVENLABS_API_KEY` |
 
 - An AI voice is sent the approved script word for word: in one take, or in one per scene with `"takes": "per-scene"`.
-- Per-scene takes all use the same voice and style. They are levelled, trimmed and joined with a fixed pause, so every scene's start is known exactly.
+- Per-scene takes all use the same voice and style. They are levelled, trimmed and joined with a fixed pause (`sceneGap`, 0.75 s by default), so every scene's start is known exactly.
 - `--provider` must repeat what the plan says, so a video never gets a different kind of voice by accident.
 - There is no fallback. If the voice file is missing, the build stops.
 - Listen to every AI take in full. The timing checks notice skipped or repeated sentences, not mispronounced words.
@@ -134,7 +146,7 @@ By default both show a scene from the video. `thumbnail.art` gives each platform
 - Never use the same voice or music preset in two consecutive episodes. See the rotation rule in [AUDIO_FAVORITES.md](AUDIO_FAVORITES.md).
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
 - Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
-- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`, `arterial-flow`, `hydraulic-hiss`, `enzyme-pulse`, `fibrin-tension`. An effect tied to one moment also takes `from` (share of the scene) and `length` (seconds). They are made in code, levelled against the voice, and blended across scene changes.
+- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`, `arterial-flow`, `hydraulic-hiss`, `enzyme-pulse`, `fibrin-tension`, `gear-ratchet`, `metal-clank`, `cable-snap`, `air-whoosh`. An effect tied to one moment also takes `from` (share of the scene) and `length` (seconds). They are made in code, levelled against the voice, and blended across scene changes.
 - A track shorter than the video repeats, with a warning to check the join by ear.
 - The mix is brought to -14 LUFS with one fixed gain and a peak limiter, so pauses stay quiet. A final whose peaks pass -1 dB is refused.
 

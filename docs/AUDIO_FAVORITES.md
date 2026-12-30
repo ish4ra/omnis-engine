@@ -19,10 +19,13 @@ Rotation keeps the channel fresh and avoids the repetitive content that YouTube 
 | `ep02-yala-infrasound` | Charon | `melancholic-cello` |
 | Episode 3 (not in this repository) | Charon | `deep-ocean-abyss` |
 | `ep04-viper-venom-blood` | Fenrir | `minimal-heartbeat-pad` |
-| **Next** | **not Fenrir** | **not `minimal-heartbeat-pad`** |
+| `ep05-davinci-cursed-genius` | Orus (owner's approval by ear is pending) | `tragic-requiem` |
+| **Next** | **not Orus** | **not `tragic-requiem`** |
 
-**Voices to test:** `Orus` and `Algenib` (one sample each, not yet approved).
-**Music ready now:** `deep-ocean-abyss` (darker, no cello melody), or the default bed (leave `music.preset` out of the plan). `minimal-heartbeat-pad` (`scripts/heartbeat.ts`: a dark pad over a soft, slow pulse) was just used. To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/compose.ts`.
+**Daily limit:** the free Gemini tier allows 3 requests a minute and 10 a day. A six-scene episode takes 6, so plan samples and retakes around it.
+
+**Voices to test:** `Algenib` (two samples, not yet approved; it reads about 15% slower than Orus).
+**Music ready now:** `deep-ocean-abyss` (darker, no cello melody), or the default bed (leave `music.preset` out of the plan). `minimal-heartbeat-pad` (`scripts/heartbeat.ts`) is a dark pad over a soft, slow pulse. `tragic-requiem` (`scripts/requiem.ts`: slow strings, wordless choir and a far bell in B minor, ending unresolved) was just used. To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/compose.ts`.
 
 ## Voice: Charon
 

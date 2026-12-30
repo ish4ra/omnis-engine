@@ -41,7 +41,15 @@ type GeminiReply = { steps?: { type: string; content?: { type: string; data?: st
 
 export async function speak(voice: Voice, sentences: string[], key: string, send: typeof fetch = fetch): Promise<Buffer> {
   const { url, headers, body } = speechRequest(voice, sentences, key);
-  const reply = await send(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(300_000) });
+  const ask = () => send(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(300_000) });
+  let reply = await ask();
+  // Small plans allow only a few requests a minute, so wait as long as the reply says and ask again.
+  for (let tries = 0; reply.status === 429 && tries < 6; tries++) {
+    const wait = /retry in (\d+)/i.exec(await reply.clone().text());
+    if (!wait || Number(wait[1]) > 120) break;
+    await new Promise((done) => setTimeout(done, (Number(wait[1]) + 1 + Math.random() * 4) * 1000));
+    reply = await ask();
+  }
   if (!reply.ok) {
     const said = (await reply.text()).slice(0, 400);
     throw new Error(`${voice.provider} refused (${reply.status}): ${key ? said.replaceAll(key, '[key]') : said}`);
@@ -52,9 +60,6 @@ export async function speak(voice: Voice, sentences: string[], key: string, send
   if (!audio) throw new Error('gemini answered without any audio.');
   return Buffer.from(audio, 'base64');
 }
-
-/** Silence between scenes when each scene is its own take. */
-const SCENE_GAP = 0.75;
 
 function saveSound(sound: Buffer, file: string) {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -107,7 +112,7 @@ async function main() {
           trimTake(raw, t.file, voice.silenceDb);
         }),
     );
-    const starts = joinTakes(takes.map((t) => t.file), p.voice, SCENE_GAP);
+    const starts = joinTakes(takes.map((t) => t.file), p.voice, voice.sceneGap);
     const { duration } = probe(p.voice);
     writeFileSync(sceneTimes(p.voice), JSON.stringify({ duration, starts: Object.fromEntries(takes.map((t, i) => [t.id, starts[i]])) }, null, 1));
     takes.forEach((t) => {

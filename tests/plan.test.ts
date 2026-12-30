@@ -80,3 +80,9 @@ test('an effect may be tied to one moment, and a thumbnail to one frame', () => 
   assert.equal(plan.thumbnail.at, 0.7);
   rejects((p) => (p.scenes[1] = { ...science, sfx: [{ sound: 'hydraulic-hiss', from: 1.4 }] }), /sfx/);
 });
+test('da Vinci machines are cutaways, never glass science', () => {
+  const tank = { ...science, model: 'davinci-tank', purpose: 'mechanical-cutaway' };
+  assert.equal(parsePlan({ ...good(), scenes: [good().scenes[0], tank] }).scenes[1]!.id, 'two');
+  rejects((p) => (p.scenes[1] = { ...tank, purpose: 'particle-glass-science' }), /does not match the purpose/);
+  rejects((p) => (p.scenes[1] = { ...tank, shot: 'inlet' }), /shot/);
+});

@@ -10,7 +10,7 @@ const sentences = z.array(z.int().positive()).min(1);
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
 /** Atmosphere under the voice, made in code. gainDb is measured from the voice, like the music. */
-export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble', 'arterial-flow', 'hydraulic-hiss', 'enzyme-pulse', 'fibrin-tension'] as const;
+export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble', 'arterial-flow', 'hydraulic-hiss', 'enzyme-pulse', 'fibrin-tension', 'gear-ratchet', 'metal-clank', 'cable-snap', 'air-whoosh'] as const;
 const sfx = z
   .array(
     z.strictObject({
@@ -23,7 +23,7 @@ const sfx = z
   )
   .default([]);
 /** Instrumental beds that scripts/compose.ts knows how to order. */
-export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss', 'minimal-heartbeat-pad'] as const;
+export const MUSIC_PRESETS = ['melancholic-cello', 'deep-ocean-abyss', 'minimal-heartbeat-pad', 'tragic-requiem'] as const;
 
 const parallaxScene = z.strictObject({
   id,
@@ -51,6 +51,8 @@ const parallaxScene = z.strictObject({
 
 /** Microscopic anatomy: the scenes of src/engines/three/blood/. */
 export const BLOOD_MODELS = ['blood-artery', 'blood-fangs', 'blood-enzyme', 'blood-fibrin', 'blood-organs'] as const;
+/** Leonardo's machines: the scenes of src/engines/three/davinci/. */
+export const DAVINCI_MODELS = ['davinci-codex', 'davinci-screw', 'davinci-tank', 'davinci-knight', 'davinci-parachute', 'davinci-constellation'] as const;
 
 const threeScene = z.strictObject({
   id,
@@ -59,7 +61,7 @@ const threeScene = z.strictObject({
   purpose: z.enum(['particle-glass-science', 'mechanical-cutaway'], {
     error: '3D scenes must be "particle-glass-science" or "mechanical-cutaway". Paint anything else with the parallax engine.',
   }),
-  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata', ...BLOOD_MODELS]),
+  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata', ...BLOOD_MODELS, ...DAVINCI_MODELS]),
   /** Only the sluice has separate shots. */
   shot: z.enum(['inlet', 'outlet']).optional(),
   sentences,
@@ -79,6 +81,8 @@ export const planSchema = z
       style: z.string().min(1).optional(),
       /** One request for the whole script, or one per scene. Per scene gives exact scene starts. */
       takes: z.enum(['one', 'per-scene']).default('one'),
+      /** Seconds of silence between per-scene takes. */
+      sceneGap: z.number().min(0.3).max(1.5).default(0.75),
       file: z.string().default('voice.wav'),
       /** Anything quieter than this counts as a pause. */
       silenceDb: z.number().min(-70).max(-15).default(-38),
@@ -119,7 +123,8 @@ export const planSchema = z
       if (s.engine === 'three') {
         const sluice = s.model === 'sluice-cutaway';
         if (sluice !== (s.shot !== undefined)) ctx.addIssue({ code: 'custom', path: ['scenes', i, 'shot'], message: 'The sluice needs a shot, and no other model has one.' });
-        if (sluice !== (s.purpose === 'mechanical-cutaway')) ctx.addIssue({ code: 'custom', path: ['scenes', i, 'purpose'], message: `"${s.model}" does not match the purpose "${s.purpose}".` });
+        const mechanical = sluice || (DAVINCI_MODELS as readonly string[]).includes(s.model);
+        if (mechanical !== (s.purpose === 'mechanical-cutaway')) ctx.addIssue({ code: 'custom', path: ['scenes', i, 'purpose'], message: `"${s.model}" does not match the purpose "${s.purpose}".` });
         return;
       }
       s.layers.forEach((l) => {

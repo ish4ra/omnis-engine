@@ -95,20 +95,60 @@ function makeFilm() {
     }`,
     { tMap: tex(), tDepth: tex(), tB0: tex(), tB1: tex(), tB2: tex(), tRays: tex(), uPixel: { value: new THREE.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 8 }, uBlur: { value: 0.5 }, uBloom: { value: 0.7 }, uShafts: { value: 0.3 }, uExposure: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } },
   );
+  // Contact shadow, read from the depth of the picture at half size.
+  const [lit, dim, dim2] = [half, half, half].map((h) => new THREE.WebGLRenderTarget(2, 2, { ...h, depthBuffer: false })) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+  const DIST = /* glsl */ `uniform sampler2D tDepth; uniform float uNear, uFar; uniform vec2 uTan;
+    float dist(vec2 u) { float z = texture2D(tDepth, u).r * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }`;
+  const lensUniforms = { tDepth: tex(), uNear: { value: 0.1 }, uFar: { value: 100 }, uTan: { value: new THREE.Vector2() } };
+  const corners = pass(
+    /* glsl */ `${DIST} uniform float uReach; uniform vec2 uStep;
+    vec3 at(vec2 u) { float d = dist(u); return vec3((u * 2.0 - 1.0) * uTan * d, -d); }
+    void main() {
+      vec3 p = at(vUv);
+      // The nearer neighbour on each side, so edges keep their own normal.
+      vec3 r = at(vUv + vec2(uStep.x, 0.0)) - p, l = p - at(vUv - vec2(uStep.x, 0.0));
+      vec3 t = at(vUv + vec2(0.0, uStep.y)) - p, b = p - at(vUv - vec2(0.0, uStep.y));
+      vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
+      float spin = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec2 reach = 0.5 * uReach / (uTan * -p.z);
+      float dark = 0.0;
+      for (int i = 0; i < 12; i++) {
+        float k = (float(i) + 0.5) / 12.0, a = float(i) * 2.39996 + spin;
+        vec3 d = at(vUv + vec2(cos(a), sin(a)) * k * reach) - p;
+        float q = dot(d, d);
+        dark += max(0.0, dot(n, d) - 0.012 * -p.z * 0.1) / (q + 0.02 * uReach * uReach) * sqrt(q) * smoothstep(1.6 * uReach, 0.4 * uReach, sqrt(q));
+      }
+      gl_FragColor = vec4(clamp(1.0 - dark / 12.0 * 1.9, 0.0, 1.0), -p.z, 0.0, 1.0);
+    }`,
+    { ...lensUniforms, uReach: { value: 0.8 }, uStep: step },
+  );
+  const soften = pass(
+    /* glsl */ `uniform sampler2D tMap; uniform vec2 uStep;
+    void main() {
+      vec2 c = texture2D(tMap, vUv).rg; float s = c.r, w = 1.0;
+      for (int i = -3; i <= 3; i++) if (i != 0) { vec2 q = texture2D(tMap, vUv + uStep * float(i)).rg; float k = exp(-abs(q.g - c.g) * 9.0 / (0.05 * c.g + 0.2)); s += q.r * k; w += k; }
+      gl_FragColor = vec4(s / w, c.g, 0.0, 1.0);
+    }`,
+    { tMap: tex(), uStep: step },
+  );
+  const shade = pass(/* glsl */ `uniform sampler2D tMap, tDark; uniform float uAo; void main() { gl_FragColor = vec4(texture2D(tMap, vUv).rgb * mix(1.0, texture2D(tDark, vUv).r, uAo), 1.0); }`, { tMap: tex(), tDark: tex(), uAo: { value: 0 } });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final);
   quad.frustumCulled = false;
   const flat = new THREE.Camera();
   const size = new THREE.Vector2();
   const sun = new THREE.Vector3();
 
-  return (gl: THREE.WebGLRenderer, { scene, camera, lens }: World) => {
+  return (gl: THREE.WebGLRenderer, { scene, camera, lens, shadows }: World) => {
     gl.getDrawingBufferSize(size);
     const [w, h] = [size.x, size.y];
     if (main.width !== w || main.height !== h) {
       main.setSize(w, h);
+      lit.setSize(w, h);
+      [dim, dim2].forEach((t) => t.setSize(Math.ceil(w / 2), Math.ceil(h / 2)));
       small.forEach((t, i) => t.setSize(Math.ceil(w / 2 ** (2 + (i >> 1))), Math.ceil(h / 2 ** (2 + (i >> 1)))));
     }
     gl.toneMapping = THREE.NoToneMapping;
+    if (shadows && !gl.shadowMap.enabled) Object.assign(gl.shadowMap, { enabled: true, type: THREE.PCFShadowMap });
     const draw = (material: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => {
       quad.material = material;
       gl.setRenderTarget(to);
@@ -117,10 +157,29 @@ function makeFilm() {
     gl.setRenderTarget(main);
     gl.clear();
     gl.render(scene, camera);
+    let picture = main;
+    if (lens.ao) {
+      const c = corners.uniforms;
+      c.tDepth!.value = main.depthTexture;
+      [c.uNear!.value, c.uFar!.value, c.uReach!.value] = [camera.near, camera.far, lens.aoReach ?? 0.8];
+      const tan = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
+      c.uTan!.value.set(tan * camera.aspect, tan);
+      step.value.set(1 / dim.width, 1 / dim.height);
+      draw(corners, dim);
+      soften.uniforms.tMap!.value = dim.texture;
+      step.value.set(1 / dim.width, 0);
+      draw(soften, dim2);
+      soften.uniforms.tMap!.value = dim2.texture;
+      step.value.set(0, 1 / dim.height);
+      draw(soften, dim);
+      [shade.uniforms.tMap!.value, shade.uniforms.tDark!.value, shade.uniforms.uAo!.value] = [main.texture, dim.texture, lens.ao];
+      draw(shade, lit);
+      picture = lit;
+    }
     // Three widths of glow, each made from the one before.
     for (let i = 0; i < 3; i++) {
       const [a, b] = [small[i * 2]!, small[i * 2 + 1]!];
-      const from = i ? small[i * 2 - 2]! : main;
+      const from = i ? small[i * 2 - 2]! : picture;
       bright.uniforms.tMap!.value = from.texture;
       bright.uniforms.uCut!.value = i ? 0 : 1.1;
       step.value.set(1 / from.width, 1 / from.height);
@@ -135,7 +194,7 @@ function makeFilm() {
       }
     }
     const u = final.uniforms;
-    u.tMap!.value = main.texture;
+    u.tMap!.value = picture.texture;
     u.tDepth!.value = main.depthTexture;
     [u.tB0!.value, u.tB1!.value, u.tB2!.value] = [small[0]!.texture, small[2]!.texture, small[4]!.texture];
     u.uPixel!.value.set(1 / 1080, 1 / 1920);

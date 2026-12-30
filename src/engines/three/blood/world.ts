@@ -1,4 +1,4 @@
-// What every bloodstream scene provides to the camera in Cinema.tsx.
+// What every filmed 3D scene provides to the camera in Cinema.tsx.
 import * as THREE from 'three';
 
 export type Lens = {
@@ -11,11 +11,16 @@ export type Lens = {
   sun: THREE.Vector3;
   exposure: number;
   tint: THREE.Color;
+  /** Soft contact shadow in corners and joints: strength, and how far it reaches. Off unless set. */
+  ao?: number;
+  aoReach?: number;
 };
 export type World = {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   lens: Lens;
+  /** Lets lights cast shadows. Off unless set. */
+  shadows?: boolean;
   /** Places everything for one frame. Must depend on nothing but its arguments. */
   update: (frame: number, frames: number) => void;
 };

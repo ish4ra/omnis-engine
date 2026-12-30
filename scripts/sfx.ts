@@ -1,5 +1,5 @@
 // Quiet atmosphere made in code: sea, wind, a deep hum, a soft earth rumble, and
-// the sounds of a bloodstream.
+// the sounds of a bloodstream and of old machines.
 // Each scene names its sounds in the plan. No samples, so there is no licence.
 import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -114,6 +114,70 @@ const MAKERS: Record<Sound, (seed: number) => (t: number) => number> = {
       creak += ((a(x, 1500) - b(x, 520)) * grip - creak) * 0.35;
       const strain = Math.sin(phase) * 0.34 + Math.sin(phase * 1.503) * 0.17 + Math.sin(phase * 2.01) * 0.1;
       return strain * (0.45 + 0.55 * rise) + creak * 1.3 + c(x, 160) * 1.2;
+    };
+  },
+  // Big old wheels turning: each tooth lands with a woody knock and a little ring.
+  // The teeth come unevenly and in different weights, so it never sounds like a clock.
+  'gear-ratchet': (seed) => {
+    const [n, a, b, c, d] = [noise(seed), lowpass(), lowpass(), lowpass(), lowpass()];
+    // Both sides hear the same teeth, so the pattern has a seed of its own.
+    const pick = noise(4243);
+    let [next, since, weight, tone] = [0, 9, 0, 1];
+    return (t) => {
+      if (t >= next) {
+        [since, weight, tone] = [t - next, 0.55 + 0.45 * Math.abs(pick()), 1 + 0.09 * pick()];
+        next = Math.max(next, t - 0.1) + 0.155 + 0.06 * pick() + 0.03 * Math.sin((TAU * t) / 3.1);
+      }
+      const u = since;
+      since += 1 / RATE;
+      const x = n();
+      const knock = (a(x, 1500) - b(x, 330)) * 3.2 * Math.exp(-u * 75);
+      const body = Math.sin(TAU * 176 * tone * u) * 0.5 * Math.exp(-u * 34) + Math.sin(TAU * 318 * tone * u) * 0.26 * Math.exp(-u * 40);
+      const ring = (Math.sin(TAU * 1240 * tone * u) * 0.09 + Math.sin(TAU * 2130 * tone * u) * 0.045) * Math.exp(-u * 26);
+      const rumble = c(d(x, 120), 160) * 2.6 * (0.8 + 0.2 * Math.sin(TAU * 0.9 * t));
+      return (knock + body + ring) * weight * Math.min(1, u / 0.0012) + rumble;
+    };
+  },
+  // Heavy plates coming home: two blows close together, then a long iron ring.
+  'metal-clank': (seed) => {
+    const [n, a, b, c] = [noise(seed), lowpass(), lowpass(), lowpass()];
+    const side = (seed % 11) * 0.013;
+    const MODES = [[212, 0.5, 5], [347, 0.44, 6], [561, 0.36, 7], [823, 0.26, 8.5], [1187, 0.2, 10], [1734, 0.13, 13], [2466, 0.08, 17]] as const;
+    return (t) => {
+      const x = n();
+      const [low, grit, thud] = [b(x, 500), a(x, 4200), c(x, 130)];
+      return [[0, 1, 1], [0.17, 0.6, 1.12]].reduce((sum, [at, power, tone]) => {
+        const u = t - at!;
+        if (u < 0) return sum;
+        const ring = MODES.reduce((s, [f, g, fall]) => s + g * Math.sin(TAU * f * tone! * (1 + side * 0.02) * u + side * f) * Math.exp(-fall * u), 0);
+        return sum + power! * Math.min(1, u / 0.0015) * (ring * 0.55 + (grit - low) * 1.1 * Math.exp(-u * 48) + thud * 7 * Math.exp(-u * 16) + 0.5 * Math.sin(TAU * (58 * u + 1.6 * (1 - Math.exp(-u * 26)))) * Math.exp(-u * 9));
+      }, 0);
+    };
+  },
+  // A cable pulled tight: a short creak, the snap, then the line hums and settles.
+  'cable-snap': (seed) => {
+    const [n, a, b] = [noise(seed), lowpass(), lowpass()];
+    const side = (seed % 5) * 0.4;
+    return (t) => {
+      const x = n();
+      const band = a(x, 5200) - b(x, 900);
+      const creak = t < 0.14 ? band * 0.5 * Math.max(0, Math.sin(TAU * (30 * t + 260 * t * t))) ** 4 * (t / 0.14) : 0;
+      const u = t - 0.14;
+      if (u < 0) return creak;
+      const f = 118 * (1 + 0.5 * Math.exp(-u * 22));
+      const hum = [1, 2, 3, 4, 5, 7].reduce((s, k) => s + (Math.sin(TAU * f * k * (1 + 0.0006 * k * k) * u + side * k) / k ** 0.8) * Math.exp(-u * (2.6 + 1.5 * k)), 0);
+      return (band * 1.9 * Math.exp(-u * 60) + hum * 0.42) * Math.min(1, u / 0.0008);
+    };
+  },
+  // Warm moving air: broad soft gusts with nothing sharp in them.
+  'air-whoosh': (seed) => {
+    const [n, a, b, c, d] = [noise(seed), lowpass(), lowpass(), lowpass(), lowpass()];
+    return (t) => {
+      const wave = 0.5 - 0.5 * Math.cos((TAU * t) / 2.7 + 0.8 * Math.sin((TAU * t) / 6.1) + (seed % 3) * 0.25);
+      const gust = 0.22 + 0.78 * wave ** 1.7;
+      const x = n();
+      const body = b(a(x, 320 + 620 * gust), 1500) - c(x, 130);
+      return body * 2.4 * gust + d(x, 90) * 2.2 * gust;
     };
   },
 };

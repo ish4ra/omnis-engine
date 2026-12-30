@@ -145,21 +145,23 @@
         "voice": "Fenrir",
         "music": "minimal-heartbeat-pad",
         "note": "The owner chose Fenrir from samples of Orus, Fenrir and Algenib."
+      },
+      {
+        "episode": "ep05-davinci-cursed-genius",
+        "voice": "Orus",
+        "music": "tragic-requiem",
+        "note": "The full Orus read was made for the owner to approve by ear. Approval is pending."
       }
     ],
     "next_episode_must_not_use": {
-      "voice": "Fenrir",
-      "music": "minimal-heartbeat-pad"
+      "voice": "Orus",
+      "music": "tragic-requiem"
     },
     "candidates": {
       "voices": [
         {
-          "name": "Orus",
-          "status": "one sample made, not yet approved"
-        },
-        {
           "name": "Algenib",
-          "status": "one sample made, not yet approved"
+          "status": "two samples made, not yet approved. It reads about 15% slower than Orus with the same style."
         }
       ],
       "music": [
@@ -170,6 +172,11 @@
         {
           "name": "minimal-heartbeat-pad",
           "file": "scripts/heartbeat.ts"
+        },
+        {
+          "name": "tragic-requiem",
+          "file": "scripts/requiem.ts",
+          "note": "requiem(seconds); used by episode 5"
         },
         {
           "name": "default bed",

@@ -1,5 +1,6 @@
 // Reads a video's script aloud with the AI voice named in its plan.
 // npm run speak -- <video> [--replace] [--only <scene>]
+// npm run speak -- <video> --join   (joins the takes already recorded again, without any request)
 // npm run speak -- <video> --sample <voice> --scene <scene> --out <file.wav>
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,7 +29,7 @@ export function speechRequest(voice: Voice, sentences: string[], key: string): R
       url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
       headers: { ...json, 'x-goog-api-key': key },
       body: {
-        model: 'gemini-3.8-flash-tts',
+        model: voice.model,
         input: [{ type: 'user_input', content: [{ type: 'text', text, ...(voice.style && { annotations: [{ type: 'speech_metadata', style: voice.style }] }) }] }],
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice: voice.name }] },
@@ -73,16 +74,16 @@ function saveSound(sound: Buffer, file: string) {
 async function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { replace: { type: 'boolean' }, only: { type: 'string' }, sample: { type: 'string' }, scene: { type: 'string' }, out: { type: 'string' } },
+    options: { replace: { type: 'boolean' }, join: { type: 'boolean' }, only: { type: 'string' }, sample: { type: 'string' }, scene: { type: 'string' }, out: { type: 'string' } },
   });
-  if (!positionals[0]) throw new Error('Usage: npm run speak -- <video> [--replace] [--only <scene>] | --sample <voice> --scene <scene> --out <file.wav>');
+  if (!positionals[0]) throw new Error('Usage: npm run speak -- <video> [--replace | --join] [--only <scene>] | --sample <voice> --scene <scene> --out <file.wav>');
   const p = loadProject(positionals[0], false);
   const { voice } = p.plan;
   const shown = path.relative(ROOT, p.voice);
   const variable = voice.provider === 'gemini' ? 'GEMINI_API_KEY' : 'ELEVENLABS_API_KEY';
   // A proxy may add the ElevenLabs key itself, so only a missing Gemini key is fatal here.
   const key = process.env[variable] ?? '';
-  if (!key && voice.provider === 'gemini') throw new Error(`Set ${variable} first.`);
+  if (!key && !values.join && voice.provider === 'gemini') throw new Error(`Set ${variable} first.`);
   const scene = (id: string) => {
     const s = p.plan.scenes.find((x) => x.id === id);
     if (!s) throw new Error(`No scene is called "${id}".`);
@@ -97,7 +98,8 @@ async function main() {
     return void console.log(`wrote ${path.relative(ROOT, file)} (${probe(file).duration.toFixed(1)}s, ${values.sample})`);
   }
 
-  if (existsSync(p.voice) && !values.replace && !values.only) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
+  if (existsSync(p.voice) && !values.replace && !values.only && !values.join) throw new Error(`${shown} already exists. Add --replace to overwrite it.`);
+  if (values.join && voice.takes === 'one') throw new Error('This plan has a single take, so there is nothing to join.');
   if (voice.takes === 'one') saveSound(await speak(voice, p.sentences, key || 'none'), p.voice);
   else {
     // Every request carries the same voice and style, so the takes match.
@@ -108,8 +110,8 @@ async function main() {
         .filter((t) => (values.only ? t.id === values.only : true))
         .map(async (t) => {
           const raw = t.file.replace(/\.wav$/, '.raw.wav');
-          saveSound(await speak(voice, t.lines, key || 'none'), raw);
-          trimTake(raw, t.file, voice.silenceDb);
+          if (!values.join) saveSound(await speak(voice, t.lines, key || 'none'), raw);
+          trimTake(raw, t.file, voice.silenceDb, voice.tempo);
         }),
     );
     const starts = joinTakes(takes.map((t) => t.file), p.voice, voice.sceneGap);

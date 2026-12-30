@@ -1,6 +1,7 @@
 // Builds the painted-and-modelled thumbnail artwork of episode 5. The machines
 // are drawn by the engine, cut out, and layered in a page with the paintings.
-// node scripts/poster.ts <video> <design a|b|c|d> [shorts|tiktok] [--redraw]
+// node scripts/poster.ts <video> <design a|b|c|d> [shorts|tiktok] [--redraw] [--use]
+// --use makes the first design the video's thumbnail artwork.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
 import { cpSync, existsSync, copyFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -169,9 +170,9 @@ window.ready = (async () => {
 </script>`;
 
 async function main() {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { redraw: { type: 'boolean', default: false } } });
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { redraw: { type: 'boolean', default: false }, use: { type: 'boolean', default: false } } });
   const [slug, design = '', platform = 'shorts'] = positionals;
-  if (!slug || !DESIGNS[design[0]!] || !['shorts', 'tiktok'].includes(platform)) throw new Error('Usage: node scripts/poster.ts <video> <designs, such as abcd> [shorts|tiktok] [--redraw]');
+  if (!slug || !DESIGNS[design[0]!] || !['shorts', 'tiktok'].includes(platform)) throw new Error('Usage: node scripts/poster.ts <video> <designs, such as abcd> [shorts|tiktok] [--redraw] [--use]');
   const p = loadProject(slug, false);
   const dir = path.join(p.out, 'poster');
   mkdirSync(dir, { recursive: true });
@@ -196,6 +197,12 @@ async function main() {
     }),
   );
   await browser.close();
+
+  if (values.use) {
+    const to = path.join(p.dir, 'art/thumbnail');
+    mkdirSync(to, { recursive: true });
+    copyFileSync(path.join(dir, `${design[0]}-${platform}.webp`), path.join(to, `${platform}.webp`));
+  }
 
   // The same pictures with the title on, exactly as the video's own thumbnail would print it.
   const shown = path.join(dir, 'public');

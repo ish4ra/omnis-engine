@@ -68,6 +68,7 @@ const threeScene = z.strictObject({
   sfx,
 });
 
+const GEMINI_SPEECH = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
 const outName = (ext: string) => z.string().regex(new RegExp(`^[a-z0-9-]+\\.${ext}$`));
 
 export const planSchema = z
@@ -79,6 +80,10 @@ export const planSchema = z
       /** AI voices only: which voice speaks, and how. ElevenLabs takes a voice id and ignores style. */
       name: z.string().min(1).optional(),
       style: z.string().min(1).optional(),
+      /** Gemini only: which speech model reads the script. */
+      model: z.enum(GEMINI_SPEECH).default('gemini-3.8-flash-tts'),
+      /** Speeds up finished per-scene takes without changing their pitch. */
+      tempo: z.number().min(1).max(1.1).default(1),
       /** One request for the whole script, or one per scene. Per scene gives exact scene starts. */
       takes: z.enum(['one', 'per-scene']).default('one'),
       /** Seconds of silence between per-scene takes. */

@@ -54,6 +54,12 @@ test('sentence starts land within 0.15s of the truth, even with uneven pace and 
   got.words.forEach((w, i) => assert.ok(Math.abs(w.start - truth.words[i]!.start) < 0.15, `word ${w.text}`));
 });
 
+test('a pause inside a sentence falls between two words, at the comma when there is one', () => {
+  // The first half is read slowly and the second quickly, so letters alone would miss the comma.
+  const { words } = align({ sentences: ['වතුර ගැඹුරු වෙන්න, පීඩනය වැඩි වෙනවා.'], silences: [{ start: 2, end: 2.5 }], duration: 4.2 });
+  assert.ok(Math.abs(words[2]!.end - 2) < 1e-6 && Math.abs(words[3]!.start - 2.5) < 1e-6, JSON.stringify(words));
+});
+
 test('word times run forward without overlap', () => {
   const { words } = run('order', {}).got;
   words.forEach((w, i) => {

@@ -3,16 +3,18 @@
   "title": "ලියනාඩෝ ඩාවින්චි: ශාපලත් බුද්ධිමතා",
   "voice": {
     "provider": "gemini",
-    "name": "Orus",
+    "name": "Algenib",
+    "model": "gemini-3.8-flash-lite-tts",
+    "tempo": 1.05,
     "style": "Native Sri Lankan Sinhala (si-LK) male documentary narrator from Colombo, telling the tragic story of a genius born too early. Deep, dramatic, awe-struck voice: hushed wonder in the tone but full projection, a slow rise towards each invention, and real weight on the word that names it. Authentic Sri Lankan Sinhala pronunciation of rounded vowels, prenasalized consonants (ඬ, ඳ, ඟ) and geminates, in natural spoken Colombo Sinhala. Brisk, urgent, gripping delivery at about 155 words per minute: keep every sentence moving forward, with only very short breaths at commas and no long pauses. Strictly ZERO Tamil, Hindi, or South-Indian accent drift. Clear forward vocal projection, never whispering, never shouting.",
     "takes": "per-scene",
-    "sceneGap": 0.5,
+    "sceneGap": 0.4,
     "file": "voice.wav"
   },
   "music": { "file": "music.wav", "preset": "tragic-requiem", "gainDb": -18 },
   "captionFont": "gemunu-700",
   "captionMaxWords": 3,
-  "thumbnail": { "title": "ශාපලත් බුද්ධිමතා", "scene": "03-tank", "at": 0.45, "watermark": true },
+  "thumbnail": { "title": "ශාපලත් බුද්ධිමතා", "scene": "03-tank", "art": { "shorts": "shorts", "tiktok": "tiktok" }, "bigTitle": true, "watermark": true },
   "deliver": { "video": "ep05-davinci-cursed-genius.mp4", "shorts": "ep05-davinci-thumb-yt.png", "tiktok": "ep05-davinci-thumb-tiktok.png" },
   "scenes": [
     { "id": "01-codex", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-codex", "sentences": [1, 2], "sfx": [{ "sound": "gear-ratchet", "gainDb": -17, "from": 0.45 }] },
@@ -20,6 +22,6 @@
     { "id": "03-tank", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-tank", "sentences": [4], "sfx": [{ "sound": "metal-clank", "gainDb": -13, "from": 0.3, "length": 2 }, { "sound": "metal-clank", "gainDb": -19, "from": 0.55, "length": 2 }, { "sound": "gear-ratchet", "gainDb": -17, "from": 0.45 }] },
     { "id": "04-knight", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-knight", "sentences": [5], "sfx": [{ "sound": "metal-clank", "gainDb": -15, "from": 0.12, "length": 2 }, { "sound": "cable-snap", "gainDb": -14, "from": 0.36, "length": 2 }, { "sound": "gear-ratchet", "gainDb": -20, "from": 0.36 }] },
     { "id": "05-parachute", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-parachute", "sentences": [6], "sfx": [{ "sound": "air-whoosh", "gainDb": -18 }] },
-    { "id": "06-constellation", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-constellation", "sentences": [7, 8], "sfx": [{ "sound": "gear-ratchet", "gainDb": -23, "from": 0, "length": 5 }] }
+    { "id": "06-constellation", "engine": "three", "purpose": "mechanical-cutaway", "model": "davinci-constellation", "sentences": [7], "sfx": [{ "sound": "gear-ratchet", "gainDb": -23, "from": 0, "length": 5 }] }
   ]
 }

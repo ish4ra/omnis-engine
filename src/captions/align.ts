@@ -108,21 +108,55 @@ export function align({ sentences, silences, duration, anchors = {} }: AlignInpu
 
   const words = spans.flatMap((span, i) => {
     const texts = sentences[i]!.split(' ');
-    const total = lengths[i]!;
-    const time = spoken(span.start, span.end);
-    // Turn an amount of speech into a clock time, stepping over inner pauses.
-    const clock = (amount: number, afterPause: boolean) => {
-      let t = span.start + amount;
-      for (const s of inner)
-        if (s.start >= span.start && s.end <= span.end && (afterPause ? s.start <= t + 1e-6 : s.start < t - 1e-6)) t += s.end - s.start;
-      return t;
-    };
-    let done = 0;
-    return texts.map((text): Word => {
-      const start = clock((done / total) * time, true);
-      done += spokenLength(text);
-      return { text, start, end: clock((done / total) * time, false), sentence: i };
+    return phrases(texts, span, inner).flatMap(({ from, to, start, end }) => {
+      const list = texts.slice(from, to);
+      const total = list.reduce((sum, t) => sum + spokenLength(t), 0);
+      const time = spoken(start, end);
+      // Turn an amount of speech into a clock time, stepping over pauses that fit no gap between words.
+      const clock = (amount: number, afterPause: boolean) => {
+        let t = start + amount;
+        for (const s of inner)
+          if (s.start >= start && s.end <= end && (afterPause ? s.start <= t + 1e-6 : s.start < t - 1e-6)) t += s.end - s.start;
+        return t;
+      };
+      let done = 0;
+      return list.map((text): Word => {
+        const at = clock((done / total) * time, true);
+        done += spokenLength(text);
+        return { text, start: at, end: clock((done / total) * time, false), sentence: i };
+      });
     });
   });
   return { words, sentences: spans, warnings };
+}
+
+type Phrase = { from: number; to: number; start: number; end: number };
+
+/** Pauses inside a sentence fall between words, so each one pins the words around it. The longest goes first, and commas are preferred. */
+function phrases(texts: string[], span: SentenceSpan, pauses: Silence[], from = 0): Phrase[] {
+  const whole = [{ from, to: from + texts.length, ...span }];
+  const within = pauses.filter((s) => s.start > span.start && s.end < span.end).sort((a, b) => b.end - b.start - (a.end - a.start));
+  const letters = texts.map(spokenLength);
+  const total = letters.reduce((a, b) => a + b, 0);
+  const quiet = within.reduce((sum, s) => sum + s.end - s.start, 0);
+  const speech = span.end - span.start - quiet;
+  for (const pause of within) {
+    const before = pause.start - span.start - within.reduce((sum, s) => sum + (s.end <= pause.start ? s.end - s.start : 0), 0);
+    let best = { miss: Infinity, at: 0 };
+    let done = 0;
+    for (let k = 1; k < texts.length; k++) {
+      done += letters[k - 1]!;
+      // How unevenly the two sides would then be read. Above 1.45 times, the pause is not at this gap.
+      const uneven = Math.abs(Math.log(before / done / ((speech - before) / (total - done))));
+      if (uneven > Math.log(1.45)) continue;
+      const miss = uneven - (/[,;:]$/.test(texts[k - 1]!) ? 0.3 : 0);
+      if (miss < best.miss) best = { miss, at: k };
+    }
+    if (best.at)
+      return [
+        ...phrases(texts.slice(0, best.at), { start: span.start, end: pause.start }, pauses, from),
+        ...phrases(texts.slice(best.at), { start: pause.end, end: span.end }, pauses, from + best.at),
+      ];
+  }
+  return whole;
 }

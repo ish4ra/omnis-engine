@@ -148,20 +148,21 @@
       },
       {
         "episode": "ep05-davinci-cursed-genius",
-        "voice": "Orus",
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-lite-tts",
         "music": "tragic-requiem",
-        "note": "The full Orus read was made for the owner to approve by ear. Approval is pending."
+        "note": "Read at tempo 1.05. An Orus version also exists. The owner's approval by ear is pending."
       }
     ],
     "next_episode_must_not_use": {
-      "voice": "Orus",
+      "voice": "Algenib",
       "music": "tragic-requiem"
     },
     "candidates": {
       "voices": [
         {
-          "name": "Algenib",
-          "status": "two samples made, not yet approved. It reads about 15% slower than Orus with the same style."
+          "name": "Orus",
+          "status": "Usable for the next episode only if the Orus version of episode 5 is not published."
         }
       ],
       "music": [

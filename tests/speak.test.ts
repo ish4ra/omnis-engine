@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { speak, speechRequest } from '../scripts/speak.ts';
 
-const voice = (provider: 'external' | 'elevenlabs' | 'gemini') => ({ provider, name: 'V', takes: 'one' as const, sceneGap: 0.75, file: 'voice.wav', silenceDb: -38, anchors: {} });
+const voice = (provider: 'external' | 'elevenlabs' | 'gemini') => ({ provider, name: 'V', model: 'gemini-3.8-flash-tts' as const, tempo: 1, takes: 'one' as const, sceneGap: 0.75, file: 'voice.wav', silenceDb: -38, anchors: {} });
 const script = ['ශ්‍රී ලංකාව.', 'මහා වැව.'];
 const answer = (body: BodyInit, status = 200) => (async () => new Response(body, { status })) as typeof fetch;
 

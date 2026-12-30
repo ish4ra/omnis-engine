@@ -1,7 +1,7 @@
 // OMNIS command line. Run "npm run omnis" for help.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -24,12 +24,13 @@ const HELP = `Usage: npm run omnis -- <command> <video>
   check   <video>                      Validate the plan, script and artwork
   draft   <video>                      Watchable draft with a tone in place of the voice
   render  <video> --provider <name>    Final video and both thumbnails. <name> must match the plan's voice
+          [--keep <seconds>]           Reuses the last render up to here, if nothing before it was retimed
   thumbs  <video>                      Both thumbnails only
   stills  <video> --at 2.5,14          Frames at these seconds, for inspection. Uses the real voice once there is one`;
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { provider: { type: 'string' }, at: { type: 'string' } },
+  options: { provider: { type: 'string' }, keep: { type: 'string' }, at: { type: 'string' } },
 });
 const [command, slug] = positionals;
 
@@ -46,13 +47,20 @@ const PART = 60;
  * One browser draws all its tabs on a single thread, so each core gets a browser
  * of its own. They render short parts, which are then joined without re-encoding.
  */
-async function renderVideo(serveUrl: string, p: Project, inputProps: VideoProps, output: string, scale = 1) {
+async function renderVideo(serveUrl: string, p: Project, inputProps: VideoProps, output: string, scale = 1, keep = 0) {
   const composition = await selectComposition({ serveUrl, id: 'video', inputProps, ...engine });
   const { frames } = inputProps.timeline;
   const dir = path.join(p.out, 'parts');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const parts = Array.from({ length: Math.ceil(frames / PART) }, (_, i) => ({ from: i * PART, to: Math.min(frames, (i + 1) * PART) - 1, file: path.join(dir, `${String(i).padStart(4, '0')}.mp4`) }));
+  // Every part starts on a frame of its own, so the old video can be cut there without re-encoding.
+  const kept = path.join(dir, 'kept.mp4');
+  if (keep) {
+    ffmpeg(['-i', output, '-map', '0:v', '-c', 'copy', '-frames:v', String(keep), kept]);
+    const n = Number(probe(kept).streams[0]?.nb_frames);
+    if (n !== keep) throw new Error(`Kept ${n} frames of the last render instead of ${keep}.`);
+  }
+  const parts = Array.from({ length: Math.ceil(frames / PART) }, (_, i) => ({ from: i * PART, to: Math.min(frames, (i + 1) * PART) - 1, file: path.join(dir, `${String(i).padStart(4, '0')}.mp4`) })).filter((x) => x.from >= keep);
   const queue = [...parts];
   let [done, shown] = [0, -1];
   await Promise.all(
@@ -83,12 +91,22 @@ async function renderVideo(serveUrl: string, p: Project, inputProps: VideoProps,
     }),
   );
   const list = path.join(dir, 'list.txt');
-  writeFileSync(list, parts.map((x) => `file '${path.basename(x.file)}'`).join('\n'));
+  writeFileSync(list, [...(keep ? [kept] : []), ...parts.map((x) => x.file)].map((x) => `file '${path.basename(x)}'`).join('\n'));
   const sound = inputProps.audio ? ['-i', path.join(publicDir(p), inputProps.audio), '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '256k'] : [];
   ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, ...sound, '-c:v', 'copy', '-t', String(frames / FPS), '-movflags', '+faststart', output]);
   const drawn = Number(probe(output).streams.find((x) => x.codec_type === 'video')?.nb_frames);
   if (drawn !== frames) throw new Error(`The joined video has ${drawn} frames instead of ${frames}.`);
   rmSync(dir, { recursive: true, force: true });
+}
+
+/** How many frames of the last render still hold. The caller vouches that the pictures themselves have not changed. */
+function keepable(last: Timeline | null, now: Timeline, seconds: number) {
+  if (!last) throw new Error('There is no earlier render to keep.');
+  const keep = Math.floor((seconds * FPS) / PART) * PART;
+  const before = (t: Timeline) => JSON.stringify([t.scenes.filter((s) => s.from < keep), t.chunks.filter((c) => c.start * FPS < keep + FPS)]);
+  if (!(keep > 0) || before(last) !== before(now)) throw new Error(`Something before ${seconds}s was retimed, so nothing can be kept. Render without --keep.`);
+  console.log(`keeping the first ${keep} frames of the last render`);
+  return keep;
 }
 
 async function renderThumbnails(serveUrl: string, p: Project, art: Record<string, string>, prefix = '') {
@@ -227,11 +245,14 @@ async function main() {
       throw new Error(`No voice at ${path.relative(ROOT, p.voice)}. ${provider === 'external' ? 'Add the recording there.' : `Make it with: npm run speak -- ${slug}`}`);
     if (p.music && !existsSync(p.music)) throw new Error(`Music file not found: ${path.relative(ROOT, p.music)}`);
     if (p.placeholders.length) throw new Error(`These layers are still placeholders: ${p.placeholders.join(', ')}`);
+    const timing = path.join(p.out, 'timeline.json');
+    const last = values.keep && existsSync(timing) ? (JSON.parse(readFileSync(timing, 'utf8')) as Timeline) : null;
     const props = finalProps(p);
+    const keep = values.keep ? keepable(last, props.timeline, Number(values.keep)) : 0;
     const serveUrl = await makeBundle(p);
     await checkCaptionLayout(serveUrl, props);
     const output = path.join(p.out, `${slug}.mp4`);
-    await renderVideo(serveUrl, p, props, output);
+    await renderVideo(serveUrl, p, props, output, 1, keep);
     await renderThumbnails(serveUrl, p, props.art);
     checkMaster(output, props.timeline.frames / FPS);
     console.log(`wrote ${path.relative(ROOT, output)}`);

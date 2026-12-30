@@ -66,10 +66,10 @@ const trimEnds = (silenceDb: number) => {
 };
 
 /** One scene's take: even level, no dead air, and soft edges so joins never click. Cuts well below the pause level, to keep soft first letters. */
-export function trimTake(input: string, output: string, silenceDb: number) {
+export function trimTake(input: string, output: string, silenceDb: number, tempo = 1) {
   const part = output.replace(/\.wav$/, '.part.wav');
   const fade = 'afade=t=in:d=0.01,areverse,afade=t=in:d=0.03,areverse';
-  ffmpeg(['-i', input, '-af', `aresample=48000,aformat=channel_layouts=mono,${levelTo(input, VOICE)},${trimEnds(silenceDb - 12)},${fade}`, '-c:a', 'pcm_s16le', part]);
+  ffmpeg(['-i', input, '-af', `aresample=48000,aformat=channel_layouts=mono,${levelTo(input, VOICE)},${trimEnds(silenceDb - 12)}${tempo === 1 ? '' : `,atempo=${tempo}`},${fade}`, '-c:a', 'pcm_s16le', part]);
   renameSync(part, output);
 }
 

@@ -52,6 +52,8 @@ verified Sinhala script ──┬─> voice: human recording or named AI voice
 
 Every video is a Remotion 4 composition at 1080x1920. Colours, safe zones and caption settings come from `brand/brand-config.json`. Compositions must not hard-code them.
 
+A render is split into two-second parts, with one browser for each core, and then joined without re-encoding. Frames depend only on their number, so the parts always match. Episode 5 (1,699 frames) takes about 25 minutes on four cores without a GPU.
+
 ### Which engine draws what
 
 | Subject | Engine |

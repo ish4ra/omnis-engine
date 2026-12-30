@@ -1,7 +1,7 @@
 // OMNIS command line. Run "npm run omnis" for help.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -12,7 +12,7 @@ import { align } from '../src/captions/align.ts';
 import { spokenLength } from '../src/captions/clusters.ts';
 import { buildTimeline, FPS, type Timeline } from '../src/timeline.ts';
 import type { VideoProps } from '../src/Video.tsx';
-import { findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
+import { ffmpeg, findSilences, loudnessFaults, measureLoudness, mix, prepareVoice, probe } from './audio.ts';
 import { loadProject, publicDir, ROOT, stage, type Project } from './project.ts';
 import { effectsTrack } from './sfx.ts';
 import { readSceneStarts } from './speak.ts';
@@ -47,29 +47,56 @@ const makeBundle = (p: Project) => bundle({ entryPoint: path.join(ROOT, 'src/ind
 /** Drafts are 720x1280 so they render in a fraction of the time. */
 const DRAFT_SCALE = 2 / 3;
 
-async function renderVideo(serveUrl: string, inputProps: VideoProps, output: string, scale = 1) {
+/** Frames in each separately rendered part of a video. */
+const PART = 60;
+
+/**
+ * One browser draws all its tabs on a single thread, so each core gets a browser
+ * of its own. They render short parts, which are then joined without re-encoding.
+ */
+async function renderVideo(serveUrl: string, p: Project, inputProps: VideoProps, output: string, scale = 1) {
   const composition = await selectComposition({ serveUrl, id: 'video', inputProps, ...engine });
-  let shown = -1;
-  await renderMedia({
-    composition,
-    serveUrl,
-    inputProps,
-    codec: 'h264',
-    scale,
-    crf: 17,
-    jpegQuality: 94,
-    audioCodec: 'aac',
-    audioBitrate: '256k',
-    pixelFormat: 'yuv420p',
-    colorSpace: 'bt709',
-    outputLocation: output,
-    concurrency: Math.max(1, cpus().length),
-    onProgress: ({ progress }) => {
-      const p = Math.floor(progress * 5) * 20;
-      if (p > shown) console.log(`  ${(shown = p)}%`);
-    },
-    ...engine,
-  });
+  const { frames } = inputProps.timeline;
+  const dir = path.join(p.out, 'parts');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const parts = Array.from({ length: Math.ceil(frames / PART) }, (_, i) => ({ from: i * PART, to: Math.min(frames, (i + 1) * PART) - 1, file: path.join(dir, `${String(i).padStart(4, '0')}.mp4`) }));
+  const queue = [...parts];
+  let [done, shown] = [0, -1];
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(4, cpus().length)) }, async () => {
+      const browser = await openBrowser('chrome', engine);
+      for (let part = queue.shift(); part; part = queue.shift()) {
+        await renderMedia({
+          composition,
+          serveUrl,
+          inputProps,
+          codec: 'h264',
+          muted: true,
+          frameRange: [part.from, part.to],
+          scale,
+          crf: 17,
+          jpegQuality: 94,
+          pixelFormat: 'yuv420p',
+          colorSpace: 'bt709',
+          outputLocation: part.file,
+          concurrency: 1,
+          puppeteerInstance: browser,
+          ...engine,
+        });
+        const percent = Math.floor((++done / parts.length) * 10) * 10;
+        if (percent > shown) console.log(`  ${(shown = percent)}%`);
+      }
+      await browser.close({ silent: true });
+    }),
+  );
+  const list = path.join(dir, 'list.txt');
+  writeFileSync(list, parts.map((x) => `file '${path.basename(x.file)}'`).join('\n'));
+  const sound = inputProps.audio ? ['-i', path.join(publicDir(p), inputProps.audio), '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '256k'] : [];
+  ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, ...sound, '-c:v', 'copy', '-t', String(frames / FPS), '-movflags', '+faststart', output]);
+  const drawn = Number(probe(output).streams.find((x) => x.codec_type === 'video')?.nb_frames);
+  if (drawn !== frames) throw new Error(`The joined video has ${drawn} frames instead of ${frames}.`);
+  rmSync(dir, { recursive: true, force: true });
 }
 
 async function renderThumbnails(serveUrl: string, p: Project, art: Record<string, string>, prefix = '') {
@@ -185,7 +212,7 @@ async function main() {
     const serveUrl = await makeBundle(p);
     await checkCaptionLayout(serveUrl, props);
     const output = path.join(p.out, 'draft.mp4');
-    await renderVideo(serveUrl, props, output, DRAFT_SCALE);
+    await renderVideo(serveUrl, p, props, output, DRAFT_SCALE);
     await renderThumbnails(serveUrl, p, props.art, 'draft-');
     console.log(`wrote ${path.relative(ROOT, output)} (${(props.timeline.frames / FPS).toFixed(1)}s)`);
   } else if (command === 'stills') {
@@ -212,7 +239,7 @@ async function main() {
     const serveUrl = await makeBundle(p);
     await checkCaptionLayout(serveUrl, props);
     const output = path.join(p.out, `${slug}.mp4`);
-    await renderVideo(serveUrl, props, output);
+    await renderVideo(serveUrl, p, props, output);
     await renderThumbnails(serveUrl, p, props.art);
     checkMaster(output, props.timeline.frames / FPS);
     console.log(`wrote ${path.relative(ROOT, output)}`);

@@ -46,7 +46,7 @@ export function Thumbnail({ plan, art, platform }: ThumbnailProps) {
       ) : (
         <Freeze frame={at === undefined ? 86 : Math.round(at * (HELD - 1))}>
           <AbsoluteFill style={at === undefined ? { transform: 'translateY(210px) scale(1.24)' } : undefined}>
-            <SceneView scene={scene} frames={at === undefined ? 100 : HELD} art={art} labels={false} />
+            <SceneView scene={scene} frames={at === undefined ? 100 : HELD} art={art} labels={false} poster={platform} />
           </AbsoluteFill>
         </Freeze>
       )}

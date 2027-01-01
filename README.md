@@ -2,7 +2,7 @@
 
 Studio repository for **OMNIS** ("everything"): cinematic documentaries in natural spoken Sinhala, on any subject. History, science, psychology, engineering, crime, culture, survival and human stories.
 
-**Status: Phase 2.** The brand is final and the video engine works. The pilot, `videos/bisokotuwa`, is approved. Episode 2 is `videos/ep02-yala-infrasound`. Episode 4 is `videos/ep04-viper-venom-blood`, with every scene in procedural 3D. Episode 5 is `videos/ep05-davinci-cursed-genius`, with Leonardo's machines built in the same way.
+**Status: Phase 2.** The brand is final and the video engine works. The pilot, `videos/bisokotuwa`, is approved. Episode 2 is `videos/ep02-yala-infrasound`. Episode 4 is `videos/ep04-viper-venom-blood`, with every scene in procedural 3D. Episode 5 is `videos/ep05-davinci-cursed-genius`, with Leonardo's machines built in the same way. Episode 6 is `videos/ep06-sleep-paralysis-brain`, on sleep paralysis, set inside a 3D glass brain and spine.
 
 | Where | What |
 |---|---|

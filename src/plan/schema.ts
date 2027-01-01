@@ -10,7 +10,7 @@ const sentences = z.array(z.int().positive()).min(1);
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
 /** Atmosphere under the voice, made in code. gainDb is measured from the voice, like the music. */
-export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble', 'arterial-flow', 'hydraulic-hiss', 'enzyme-pulse', 'fibrin-tension', 'gear-ratchet', 'metal-clank', 'cable-snap', 'air-whoosh'] as const;
+export const SOUNDS = ['ocean-swell', 'dawn-breeze', 'infrasound-hum', 'earth-rumble', 'arterial-flow', 'hydraulic-hiss', 'enzyme-pulse', 'fibrin-tension', 'gear-ratchet', 'metal-clank', 'cable-snap', 'air-whoosh', 'midnight-resonance', 'crisp-click', 'dread-shimmer'] as const;
 const sfx = z
   .array(
     z.strictObject({
@@ -53,6 +53,8 @@ const parallaxScene = z.strictObject({
 export const BLOOD_MODELS = ['blood-artery', 'blood-fangs', 'blood-enzyme', 'blood-fibrin', 'blood-organs'] as const;
 /** Leonardo's machines: the scenes of src/engines/three/davinci/. */
 export const DAVINCI_MODELS = ['davinci-codex', 'davinci-screw', 'davinci-tank', 'davinci-knight', 'davinci-parachute', 'davinci-constellation'] as const;
+/** The sleeping brain and spinal cord: the scenes of src/engines/three/neuro/. */
+export const NEURO_MODELS = ['neuro-awakening', 'neuro-switch', 'neuro-lock', 'neuro-fear', 'neuro-release'] as const;
 
 const threeScene = z.strictObject({
   id,
@@ -61,7 +63,7 @@ const threeScene = z.strictObject({
   purpose: z.enum(['particle-glass-science', 'mechanical-cutaway'], {
     error: '3D scenes must be "particle-glass-science" or "mechanical-cutaway". Paint anything else with the parallax engine.',
   }),
-  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata', ...BLOOD_MODELS, ...DAVINCI_MODELS]),
+  model: z.enum(['sluice-cutaway', 'infrasound-rings', 'seismic-strata', ...BLOOD_MODELS, ...DAVINCI_MODELS, ...NEURO_MODELS]),
   /** Only the sluice has separate shots. */
   shot: z.enum(['inlet', 'outlet']).optional(),
   sentences,

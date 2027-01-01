@@ -20,12 +20,14 @@ Rotation keeps the channel fresh and avoids the repetitive content that YouTube 
 | Episode 3 (not in this repository) | Charon | `deep-ocean-abyss` |
 | `ep04-viper-venom-blood` | Fenrir | `minimal-heartbeat-pad` |
 | `ep05-davinci-cursed-genius` | Algenib on `gemini-3.8-flash-lite-tts` (owner's approval by ear is pending; an Orus version also exists) | `tragic-requiem` |
-| **Next** | **not Algenib, nor Orus if that version was published** | **not `tragic-requiem`** |
+| `ep06-sleep-paralysis-brain` | Charon (chosen by the owner; approval of the finished read by ear is pending) | `deep-ocean-abyss` |
+| **Next** | **not Charon** | **not `deep-ocean-abyss`** |
 
 **Daily limit:** the free Gemini tier allows 3 requests a minute and 10 a day for each speech model. `voice.model` in the plan can name `gemini-3.8-flash-lite-tts`, which accepted requests after `gemini-3.8-flash-tts` had run out. A six-scene episode takes 6, so plan samples and retakes around it.
 
-**Too slow?** Set `voice.tempo` (up to 1.1) to speed takes up without changing their pitch, then run `npm run speak -- <video> --join`. It uses no request. Algenib on the lighter model reads about 25% slower than Orus.
-**Music ready now:** `deep-ocean-abyss` (darker, no cello melody), or the default bed (leave `music.preset` out of the plan). `minimal-heartbeat-pad` (`scripts/heartbeat.ts`) is a dark pad over a soft, slow pulse. `tragic-requiem` (`scripts/requiem.ts`: slow strings, wordless choir and a far bell in B minor, ending unresolved) was just used. To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/compose.ts`.
+**Too slow?** Set `voice.tempo` (up to 1.1) to speed takes up without changing their pitch, then run `npm run speak -- <video> --join`. It uses no request. Algenib on the lighter model reads about 25% slower than Orus. Episode 6 needed tempo 1.1, a 0.3 s `sceneGap` and retakes of two scenes to bring Charon under 49 seconds.
+
+**Music ready now:** `melancholic-cello` (below), or the default bed (leave `music.preset` out of the plan). `minimal-heartbeat-pad` (`scripts/heartbeat.ts`) is a dark pad over a soft, slow pulse. `tragic-requiem` (`scripts/requiem.ts`: slow strings, wordless choir and a far bell in B minor, ending unresolved) was used in episode 5. `deep-ocean-abyss` (darker, no cello melody) was just used. To add a preset, extend `MUSIC_PRESETS` in `src/plan/schema.ts` and `scripts/compose.ts`.
 
 ## Voice: Charon
 

@@ -152,22 +152,37 @@
         "model": "gemini-3.8-flash-lite-tts",
         "music": "tragic-requiem",
         "note": "Read at tempo 1.05. An Orus version also exists. The owner's approval by ear is pending."
+      },
+      {
+        "episode": "ep06-sleep-paralysis-brain",
+        "voice": "Charon",
+        "model": "gemini-3.8-flash-tts",
+        "music": "deep-ocean-abyss",
+        "note": "The owner chose Charon and the music. Read at tempo 1.1. The owner's approval of the finished read by ear is pending."
       }
     ],
     "next_episode_must_not_use": {
-      "voice": "Algenib",
-      "music": "tragic-requiem"
+      "voice": "Charon",
+      "music": "deep-ocean-abyss"
     },
     "candidates": {
       "voices": [
         {
           "name": "Orus",
-          "status": "Usable for the next episode only if the Orus version of episode 5 is not published."
+          "status": "An episode 5 version exists. Needs the owner's approval by ear."
+        },
+        {
+          "name": "Fenrir",
+          "status": "Used by episode 4."
+        },
+        {
+          "name": "Algenib",
+          "status": "Used by episode 5. The owner's approval by ear is pending."
         }
       ],
       "music": [
         {
-          "name": "deep-ocean-abyss",
+          "name": "melancholic-cello",
           "file": "scripts/cello.ts"
         },
         {

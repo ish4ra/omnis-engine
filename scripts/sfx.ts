@@ -1,5 +1,5 @@
 // Quiet atmosphere made in code: sea, wind, a deep hum, a soft earth rumble, and
-// the sounds of a bloodstream and of old machines.
+// the sounds of a bloodstream, of old machines and of a brain at midnight.
 // Each scene names its sounds in the plan. No samples, so there is no licence.
 import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -22,6 +22,8 @@ const lowpass = () => {
   let y = 0;
   return (x: number, hz: number) => (y += (1 - Math.exp((-TAU * hz) / RATE)) * (x - y));
 };
+
+const smoothstep = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 /** Each maker returns one channel's sample at time t. Channels differ only by seed. */
 const MAKERS: Record<Sound, (seed: number) => (t: number) => number> = {
@@ -178,6 +180,48 @@ const MAKERS: Record<Sound, (seed: number) => (t: number) => number> = {
       const x = n();
       const body = b(a(x, 320 + 620 * gust), 1500) - c(x, 130);
       return body * 2.4 * gust + d(x, 90) * 2.2 * gust;
+    };
+  },
+  // A dark room at midnight: low partials that beat slowly against each other, a faint
+  // glassy halo far above them, and air that hardly moves.
+  'midnight-resonance': (seed) => {
+    const [n, a, b] = [noise(seed), lowpass(), lowpass()];
+    const side = (seed % 7) * 0.31;
+    return (t) => {
+      const breath = 0.68 + 0.32 * Math.sin((TAU * t) / 6.4 - 1.2);
+      const f = (hz: number, k: number, slow: number) => k * Math.sin(TAU * hz * t + side) * (0.6 + 0.4 * Math.sin(TAU * slow * t + hz));
+      const low = f(55, 0.5, 0.07) + f(55.4, 0.34, 0.05) + f(82.3, 0.3, 0.09) + f(110.6, 0.2, 0.06) + f(164.2, 0.12, 0.11);
+      const halo = (f(659, 0.022, 0.13) + f(662.5, 0.02, 0.17) + f(987, 0.011, 0.21)) * breath;
+      const x = n();
+      return low * breath + halo + (a(x, 420) - b(x, 120)) * 0.5 * breath;
+    };
+  },
+  // A bolt thrown by electricity: a sharp tick, the steel answering it, then a short hum.
+  'crisp-click': (seed) => {
+    const [n, a, b] = [noise(seed), lowpass(), lowpass()];
+    const side = (seed % 5) * 0.2;
+    return (t) => {
+      const x = n();
+      const hit = (u: number, power: number, tone: number) =>
+        u < 0 ? 0 : power * Math.min(1, u / 0.0004) * ((a(x, 7600) - b(x, 1500)) * 2.1 * Math.exp(-u * 210) + Math.sin(TAU * 2350 * tone * u + side) * 0.42 * Math.exp(-u * 72) + Math.sin(TAU * 1480 * tone * u) * 0.34 * Math.exp(-u * 54) + Math.sin(TAU * 205 * u) * 0.7 * Math.exp(-u * 30));
+      const u = t - 0.045;
+      const hum = u < 0 ? 0 : Math.min(1, u / 0.02) * Math.exp(-u * 3.4) * (Math.sin(TAU * 100 * u) * 0.2 + Math.sin(TAU * 200 * u + side) * 0.13 + Math.sin(TAU * 300 * u) * 0.07 + Math.sin(TAU * 600 * u) * 0.025);
+      return hit(t, 0.55, 1.18) + hit(u, 1, 1) + hum;
+    };
+  },
+  // Fear arriving: sub-bass that climbs and trembles under a cluster of thin glass tones.
+  'dread-shimmer': (seed) => {
+    const [n, a, b] = [noise(seed), lowpass(), lowpass()];
+    const side = (seed % 9) * 0.27;
+    let phase = 0;
+    return (t) => {
+      const rise = smoothstep(t / 3.4);
+      const tremble = 0.72 + 0.28 * Math.sin(TAU * (4.2 + 2.6 * rise) * t);
+      phase += (TAU * (38 + 21 * rise)) / RATE;
+      const sub = Math.sin(phase) * 0.62 + Math.sin(phase * 2) * 0.3 + Math.sin(phase * 3.01) * 0.13;
+      const glass = [523, 554.4, 587.5, 831, 880.6].reduce((s, hz, i) => s + Math.sin(TAU * hz * (1 + 0.012 * rise) * t + side * i) * (0.5 + 0.5 * Math.sin(TAU * (0.9 + 0.37 * i) * t + i + side)), 0);
+      const x = n();
+      return sub * tremble * (0.35 + 0.65 * rise) + glass * 0.034 * (0.25 + rise) + (a(x, 2600) - b(x, 900)) * 0.16 * rise * tremble;
     };
   },
 };

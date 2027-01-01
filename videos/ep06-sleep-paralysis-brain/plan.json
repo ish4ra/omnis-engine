@@ -1,0 +1,25 @@
+{
+  "slug": "ep06-sleep-paralysis-brain",
+  "title": "ස්ලීප් පැරලිසිස්: හොල්මනක්ද? මොළයද?",
+  "voice": {
+    "provider": "gemini",
+    "name": "Charon",
+    "style": "Native Sri Lankan Sinhala (si-LK) male documentary narrator from Colombo, telling a midnight story about the brain. Calm, deep, deeply intriguing and slightly eerie, yet authoritative and reassuring: quiet suspense in the tone, with a small lift on the surprising word. Authentic Sri Lankan Sinhala pronunciation of rounded vowels, prenasalized consonants (ඬ, ඳ, ඟ) and geminates, in natural spoken Colombo Sinhala. Brisk, steady forward pace at about 160 words per minute: keep every sentence moving, with only very short breaths at commas and between sentences. Strictly ZERO Tamil, Hindi, or South-Indian accent drift. Clear, full vocal projection, never whispering, never shouting.",
+    "takes": "per-scene",
+    "tempo": 1.1,
+    "sceneGap": 0.3,
+    "file": "voice.wav"
+  },
+  "music": { "file": "music.wav", "preset": "deep-ocean-abyss", "gainDb": -18 },
+  "captionFont": "gemunu-700",
+  "captionMaxWords": 3,
+  "thumbnail": { "title": "හොල්මනක්ද? මොළයද?", "scene": "04-fear", "at": 0.8, "bigTitle": true, "watermark": true },
+  "deliver": { "video": "ep06-sleep-paralysis-brain.mp4", "shorts": "ep06-sleep-paralysis-thumb-yt.png", "tiktok": "ep06-sleep-paralysis-thumb-tiktok.png" },
+  "scenes": [
+    { "id": "01-awakening", "engine": "three", "purpose": "particle-glass-science", "model": "neuro-awakening", "sentences": [1], "sfx": [{ "sound": "midnight-resonance", "gainDb": -15 }] },
+    { "id": "02-switch", "engine": "three", "purpose": "particle-glass-science", "model": "neuro-switch", "sentences": [2], "sfx": [{ "sound": "midnight-resonance", "gainDb": -17 }] },
+    { "id": "03-lock", "engine": "three", "purpose": "particle-glass-science", "model": "neuro-lock", "sentences": [3], "sfx": [{ "sound": "midnight-resonance", "gainDb": -21 }, { "sound": "crisp-click", "gainDb": -9, "from": 0.34, "length": 1.4 }, { "sound": "crisp-click", "gainDb": -11, "from": 0.46, "length": 1.2 }, { "sound": "crisp-click", "gainDb": -12, "from": 0.57, "length": 1.2 }, { "sound": "crisp-click", "gainDb": -13, "from": 0.67, "length": 1.2 }, { "sound": "crisp-click", "gainDb": -12, "from": 0.77, "length": 1.2 }, { "sound": "crisp-click", "gainDb": -9, "from": 0.87, "length": 1.6 }] },
+    { "id": "04-fear", "engine": "three", "purpose": "particle-glass-science", "model": "neuro-fear", "sentences": [4, 5], "sfx": [{ "sound": "midnight-resonance", "gainDb": -22 }, { "sound": "dread-shimmer", "gainDb": -12, "from": 0.38, "length": 7 }] },
+    { "id": "05-release", "engine": "three", "purpose": "particle-glass-science", "model": "neuro-release", "sentences": [6, 7], "sfx": [{ "sound": "midnight-resonance", "gainDb": -16 }] }
+  ]
+}

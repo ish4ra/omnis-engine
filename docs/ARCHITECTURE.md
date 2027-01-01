@@ -1,6 +1,6 @@
 # OMNIS Studio v1 architecture
 
-> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects. Episode 4 (`videos/ep04-viper-venom-blood`) is the first made entirely in 3D. Episode 5 (`videos/ep05-davinci-cursed-genius`) adds hard-surface machines.
+> **Status: engine built.** The pilot (`videos/bisokotuwa`) is approved. Episode 2 (`videos/ep02-yala-infrasound`) adds the first glowing science scenes, per-scene voice takes and sound effects. Episode 4 (`videos/ep04-viper-venom-blood`) is the first made entirely in 3D. Episode 5 (`videos/ep05-davinci-cursed-genius`) adds hard-surface machines. Episode 6 (`videos/ep06-sleep-paralysis-brain`) adds the glass brain and spine.
 
 ## Using it
 
@@ -87,6 +87,18 @@ A render is split into two-second parts, with one browser for each core, and the
 - These scenes switch on contact shadows (`lens.ao`) and one shadow map (`world.shadows`) in `Cinema.tsx`. Both are off elsewhere.
 - No portraits: never model the face of a real person.
 
+### Neuro engine
+
+`src/engines/three/neuro/` holds the scenes `neuro-awakening`, `neuro-switch`, `neuro-lock`, `neuro-fear` and `neuro-release`. They use the same `World` pattern and the same `Cinema.tsx`.
+
+- `anatomy.ts` builds one body (brain, brainstem, cord, bones, nerves, rings and air) for every scene. A scene only sets its `State`, such as how far each ring has shut, so a cross-fade joins two views of the same thing.
+- Each scene's camera starts where the last one ended. Keep that when you change a shot, or the join will show.
+- `glass.ts` is the one glass. It draws depth first and then only the front surface, so folds stay readable without transmission materials.
+- `brain.ts` sculpts the cortex, cerebellum, brainstem and amygdala, and `spine.ts` the vertebrae and discs.
+- `tracts.ts` makes the nerves. Each point on a nerve knows its distance from where the signal starts, so pulses travel, stop at a ring and bounce back.
+- `SNAPS` in `scenes.ts` lists when the rings shut, as shares of the scene. The `crisp-click` times in the plan must match it, and a test checks episode 6.
+- No faces, figures or monsters. Fear is shown only as light and abstract tendrils.
+
 ### Painterly 2.5D engine
 
 - Each scene is a stack of painted planes: background, midground, subject, foreground, atmosphere.
@@ -148,7 +160,7 @@ By default both show a scene from the video. `thumbnail.art` gives each platform
 - Never use the same voice or music preset in two consecutive episodes. See the rotation rule in [AUDIO_FAVORITES.md](AUDIO_FAVORITES.md).
 - `ticking-doomsday` music is banned. It must not appear in the music library, presets or defaults.
 - Music is placed relative to the voice, 18 dB under it by default (`gainDb`), and dips further whenever the voice speaks. Loud and quiet tracks therefore end up alike.
-- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`, `arterial-flow`, `hydraulic-hiss`, `enzyme-pulse`, `fibrin-tension`, `gear-ratchet`, `metal-clank`, `cable-snap`, `air-whoosh`. An effect tied to one moment also takes `from` (share of the scene) and `length` (seconds). They are made in code, levelled against the voice, and blended across scene changes.
+- Scenes may list effects under `sfx`: `ocean-swell`, `dawn-breeze`, `infrasound-hum`, `earth-rumble`, `arterial-flow`, `hydraulic-hiss`, `enzyme-pulse`, `fibrin-tension`, `gear-ratchet`, `metal-clank`, `cable-snap`, `air-whoosh`, `midnight-resonance`, `crisp-click`, `dread-shimmer`. An effect tied to one moment also takes `from` (share of the scene) and `length` (seconds). They are made in code, levelled against the voice, and blended across scene changes.
 - A track shorter than the video repeats, with a warning to check the join by ear.
 - The mix is brought to -14 LUFS with one fixed gain and a peak limiter, so pauses stay quiet. A final whose peaks pass -1 dB is refused.
 

@@ -79,6 +79,7 @@ function film(shot: Shot): NeuroWorld {
       camera.position.x += jolt * 0.05 * Math.sin(m.time * 67);
       camera.position.y += jolt * 0.05 * Math.cos(m.time * 59);
       camera.lookAt(look);
+      camera.updateMatrixWorld(); // project() below must use this frame's view, not the last one drawn
       const s = { ...REST, ...shot.state(m), time: m.time };
       body.set(s);
       body.mood.uKey.value.set(camera.position.x + 2.5, camera.position.y + 5, camera.position.z + 1);
@@ -100,7 +101,7 @@ function film(shot: Shot): NeuroWorld {
       body.murk.uniforms.uLevel.value = 0.55;
       halo.copy(look).addScaledVector(camera.up, 0.06 * far).project(camera);
       body.sky.uniforms.uAt.value.set(halo.x * 0.5 + 0.5, halo.y * 0.5 + 0.5);
-      body.sky.uniforms.uHalo.value.setRGB(0.1 + 0.12 * Math.min(1, s.fear), 0.055 - 0.035 * Math.min(1, s.fear), 0.34 - 0.16 * Math.min(1, s.fear));
+      body.sky.uniforms.uHalo.value.setRGB(0.1 + 0.12 * Math.min(1, s.fear), 0.055 - 0.035 * Math.min(1, s.fear), 0.34 - 0.16 * Math.min(1, s.fear)).multiplyScalar(0.5);
       lens.focus = far;
       lens.sun.set(look.x - 1.5, look.y + 2.6, look.z - 5);
       Object.assign(lens, shot.lens?.(m));

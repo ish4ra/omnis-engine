@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { amygdala, brainstem, cerebellum, core, crease, hemisphere } from '../src/engines/three/neuro/brain.ts';
 import { snapShut } from '../src/engines/three/neuro/locks.ts';
-import { buildFear, buildLock, FEAR, glide, headAt, SNAPS } from '../src/engines/three/neuro/scenes.ts';
+import { buildAwakening, buildFear, buildLock, buildRelease, buildSwitch, FEAR, glide, headAt, SNAPS } from '../src/engines/three/neuro/scenes.ts';
 import { LEVELS, nerveAt, vertebra } from '../src/engines/three/neuro/spine.ts';
 import { cable } from '../src/engines/three/neuro/tracts.ts';
 
@@ -40,7 +40,7 @@ test('the camera passes through its poses', () => {
 });
 
 test('a frame looks the same whichever frames were drawn before it', () => {
-  for (const build of [buildLock, buildFear]) {
+  for (const build of [buildAwakening, buildSwitch, buildLock, buildFear, buildRelease]) {
     const world = build();
     const read = (frame: number) => {
       world.update(frame, 300);
@@ -49,7 +49,7 @@ test('a frame looks the same whichever frames were drawn before it', () => {
         out.push(...o.scale.toArray(), ...o.rotation.toArray().slice(0, 3).map(Number), Number(o.visible));
         if (o instanceof THREE.InstancedMesh) out.push(...o.instanceMatrix.array);
         const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
-        for (const u of Object.values(m?.uniforms ?? {})) if (typeof u.value === 'number') out.push(u.value);
+        for (const u of Object.values(m?.uniforms ?? {})) out.push(...(typeof u.value === 'number' ? [u.value] : (u.value?.toArray?.() ?? [])));
       });
       return out;
     };
